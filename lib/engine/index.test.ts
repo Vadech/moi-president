@@ -41,7 +41,7 @@ const DEFENSE = 'S1311.mission.DA'
 
 function node(id: string): BudgetNode {
   const found = indexSnapshot(snapshot).get(id)
-  assert.ok(found, `poste ${id} absent de l'instantané`)
+  if (!found) throw new Error(`poste ${id} absent de l'instantané`)
   return found.node as BudgetNode
 }
 
@@ -60,10 +60,17 @@ test('une hausse de recette améliore le solde, une baisse le dégrade', () => {
   assert.ok(Math.abs(down.netEffect + 5e9) < 1)
 })
 
-test('la dette de fin d’année absorbe le déficit de l’exercice', () => {
+test('la dette de clôture absorbe le déficit de l’exercice', () => {
   const out = applyDecisions(snapshot, [])
-  // Sans aucune décision, la dette augmente exactement du déficit courant.
-  assert.ok(Math.abs(out.after.debt - (out.before.debt - out.before.balance)) < 1)
+  const opening = snapshot.aggregates.debt
+  assert.ok(Math.abs(out.after.debt - (opening - out.before.balance)) < 1)
+  // Ne rien décider ne doit rien changer : les deux états suivent la même convention.
+  assert.equal(out.before.debt, out.after.debt)
+})
+
+test('une économie réduit la dette de clôture d’autant', () => {
+  const out = applyDecisions(snapshot, [{ targetId: 'S1311.mission.DA', euros: -2e10 }])
+  assert.ok(Math.abs(out.after.debt - (out.before.debt - 2e10)) < 1)
 })
 
 test('les flux neutres sont verrouillés', () => {

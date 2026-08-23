@@ -1,4 +1,26 @@
-import type { BudgetNode, FiscalSnapshot, RevenueNode, SourceRef } from '../types.ts'
+import type { SourceRef } from '../types.ts'
+
+/**
+ * Le moteur ne réclame que la structure strictement nécessaire au calcul :
+ * un identifiant, un intitulé, un montant et d'éventuels enfants. Il ignore
+ * tout des sources et des métadonnées.
+ *
+ * Cette exigence minimale lui permet d'opérer indifféremment sur l'instantané
+ * complet et sur la version compacte servie au navigateur, sans conversion.
+ */
+export type NodeLike = {
+  id: string
+  label: string
+  kind: string
+  amount: number
+  children?: NodeLike[]
+}
+
+export type SimulationInput = {
+  aggregates: { gdp: number; expenditure: number; revenue: number; balance: number; debt: number }
+  spending: NodeLike[]
+  revenue: NodeLike[]
+}
 
 /**
  * Une décision du joueur portant sur un poste de dépense ou de recette.
@@ -37,11 +59,16 @@ export type Indicators = {
   expenditure: number
   revenue: number
   balance: number
+  /** Dette à l'ouverture de l'exercice, avant absorption du solde. */
+  openingDebt: number
+  /** Dette projetée à la clôture : dette d'ouverture augmentée du déficit. */
   debt: number
   /** Solde en pourcentage du PIB. Négatif = déficit. */
   balanceRatio: number
-  /** Dette brute en pourcentage du PIB. */
+  /** Dette de clôture en pourcentage du PIB. */
   debtRatio: number
+  /** Dette d'ouverture en pourcentage du PIB, pour situer le point de départ. */
+  openingDebtRatio: number
   expenditureRatio: number
   revenueRatio: number
 }
@@ -63,7 +90,7 @@ export type Outcome = {
 const LOCKED = new Set(['S1311.mission.RD', 'S1311.mission.ZC'])
 
 type Indexed = {
-  node: BudgetNode | RevenueNode
+  node: NodeLike
   kind: 'depense' | 'recette'
   /** Identifiant du poste englobant, absent à la racine. */
   parentId?: string
@@ -76,12 +103,12 @@ type Indexed = {
  * identifiants, qui portent la nomenclature d'origine (une mission `…mission.DA`
  * a pour enfant un programme `…programme.146`) et non le chemin dans l'arbre.
  */
-export function indexSnapshot(snapshot: FiscalSnapshot): Map<string, Indexed> {
+export function indexSnapshot(snapshot: SimulationInput): Map<string, Indexed> {
   const index = new Map<string, Indexed>()
-  const walk = (nodes: Array<BudgetNode | RevenueNode>, kind: 'depense' | 'recette', parentId?: string): void => {
+  const walk = (nodes: NodeLike[], kind: 'depense' | 'recette', parentId?: string): void => {
     for (const n of nodes) {
       index.set(n.id, { node: n, kind, parentId })
-      if (n.children) walk(n.children as Array<BudgetNode | RevenueNode>, kind, n.id)
+      if (n.children) walk(n.children, kind, n.id)
     }
   }
   walk(snapshot.spending, 'depense')
@@ -100,16 +127,29 @@ function ancestors(index: Map<string, Indexed>, id: string): string[] {
   return out
 }
 
-function indicators(snapshot: FiscalSnapshot, expenditure: number, revenue: number, debt: number): Indicators {
+/**
+ * Calcule les indicateurs à partir d'un couple dépenses/recettes.
+ *
+ * La dette affichée est toujours celle de CLÔTURE : la dette d'ouverture
+ * augmentée du déficit de l'exercice. Appliquer la même convention à l'état
+ * initial et à l'état simulé est indispensable — sinon, ne rien décider
+ * afficherait déjà une dette en hausse, et le joueur croirait avoir aggravé
+ * une situation à laquelle il n'a pas touché.
+ */
+function indicators(snapshot: SimulationInput, expenditure: number, revenue: number): Indicators {
   const { gdp } = snapshot.aggregates
   const balance = revenue - expenditure
+  const openingDebt = snapshot.aggregates.debt
+  const debt = openingDebt - balance
   return {
     expenditure,
     revenue,
     balance,
+    openingDebt,
     debt,
     balanceRatio: (balance / gdp) * 100,
     debtRatio: (debt / gdp) * 100,
+    openingDebtRatio: (openingDebt / gdp) * 100,
     expenditureRatio: (expenditure / gdp) * 100,
     revenueRatio: (revenue / gdp) * 100,
   }
@@ -128,10 +168,10 @@ function indicators(snapshot: FiscalSnapshot, expenditure: number, revenue: numb
  * La dette de fin d'année est la dette initiale augmentée du déficit de
  * l'exercice — c'est la mécanique de l'accumulation, pas une prévision.
  */
-export function applyDecisions(snapshot: FiscalSnapshot, decisions: Decision[]): Outcome {
+export function applyDecisions(snapshot: SimulationInput, decisions: Decision[]): Outcome {
   const index = indexSnapshot(snapshot)
-  const { expenditure, revenue, debt } = snapshot.aggregates
-  const before = indicators(snapshot, expenditure, revenue, debt)
+  const { expenditure, revenue } = snapshot.aggregates
+  const before = indicators(snapshot, expenditure, revenue)
 
   const warnings: string[] = []
   const resolved: ResolvedDecision[] = []
@@ -189,10 +229,7 @@ export function applyDecisions(snapshot: FiscalSnapshot, decisions: Decision[]):
     })
   }
 
-  const newExpenditure = expenditure + expenditureDelta
-  const newRevenue = revenue + revenueDelta
-  const newBalance = newRevenue - newExpenditure
-  const after = indicators(snapshot, newExpenditure, newRevenue, debt - newBalance)
+  const after = indicators(snapshot, expenditure + expenditureDelta, revenue + revenueDelta)
 
   return {
     before,
@@ -207,7 +244,7 @@ export function applyDecisions(snapshot: FiscalSnapshot, decisions: Decision[]):
  * Effort restant pour atteindre un objectif de solde exprimé en points de PIB.
  * Renvoie un montant positif tant qu'il reste des économies à trouver.
  */
-export function gapToTarget(indicators: Indicators, snapshot: FiscalSnapshot, targetRatio: number): number {
+export function gapToTarget(indicators: Indicators, snapshot: SimulationInput, targetRatio: number): number {
   const targetBalance = (targetRatio / 100) * snapshot.aggregates.gdp
   return Math.max(0, targetBalance - indicators.balance)
 }

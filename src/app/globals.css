@@ -1,0 +1,443 @@
+/*
+ * Système visuel de « Moi, Président ».
+ *
+ * Registre retenu : le Journal Officiel passé en salle de commandement.
+ * Encre profonde, papier crème, filets d'un cheveu. Le tricolore n'est jamais
+ * décoratif — le bleu signale une ressource, le rouge un déficit. Un chiffre
+ * coloré dit donc toujours quelque chose.
+ */
+
+:root {
+  /* Fonds : une encre bleu-nuit, chaude plutôt que grise. */
+  --ink-900: #0a0d13;
+  --ink-800: #0f131b;
+  --ink-700: #161b25;
+  --ink-600: #1e2430;
+  --ink-500: #2a3140;
+
+  /* Papier : crème légèrement jauni, jamais blanc pur. */
+  --paper: #ece5d6;
+  --paper-dim: #a9a294;
+  --paper-faint: #6b6659;
+
+  /* Filets. */
+  --rule: #ece5d61a;
+  --rule-strong: #ece5d636;
+
+  /* Signalétique. */
+  --bleu: #3f6bdc;
+  --bleu-deep: #24409c;
+  --rouge: #d4384c;
+  --rouge-deep: #8d1f2e;
+  --or: #c9a227;
+
+  --shadow-lift: 0 1px 0 var(--rule-strong), 0 18px 40px -24px #000;
+
+  --step: 0.35rem;
+  --measure: 74rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--ink-900);
+  color: var(--paper);
+  font-family: var(--font-sans), ui-sans-serif, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* Lueur froide très basse, pour que le fond ne soit pas une surface morte. */
+  background-image:
+    radial-gradient(1100px 620px at 12% -8%, #1b2740 0%, transparent 62%),
+    radial-gradient(900px 520px at 92% 4%, #2a1622 0%, transparent 58%);
+  background-attachment: fixed;
+}
+
+/* Grain de papier : casse le dégradé et évite l'aspect « surface plastique ». */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.32'/%3E%3C/svg%3E");
+}
+
+/* ---------- Typographie ---------- */
+
+.display {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 0.94;
+}
+
+.num {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.02em;
+}
+
+/* Intitulés administratifs : petites capitales espacées, façon en-tête d'annexe. */
+.eyebrow {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--paper-faint);
+}
+
+/* ---------- Ossature ---------- */
+
+.shell {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+}
+
+.rule {
+  height: 1px;
+  background: var(--rule);
+  border: 0;
+  margin: 0;
+}
+
+/* ---------- Bandeau-titre ---------- */
+
+.masthead {
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0 1.5rem;
+  border-bottom: 3px double var(--rule-strong);
+}
+
+.masthead h1 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(3rem, 11vw, 8.5rem);
+  /* Assez serré pour que les deux lignes forment un bloc, assez ouvert pour
+     que l'accent du « É » ne vienne pas heurter la virgule de la ligne haute. */
+  line-height: 0.97;
+  letter-spacing: -0.035em;
+  margin: 0.4rem 0 0;
+  text-transform: uppercase;
+}
+
+/* La virgule du titre prend la couleur du déficit : le sujet du jeu. */
+.masthead h1 .comma {
+  color: var(--rouge);
+}
+
+.masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.6rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 1.4rem;
+}
+
+.lede {
+  max-width: 46ch;
+  color: var(--paper-dim);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* ---------- Échine du déficit ---------- */
+
+/*
+ * L'élément mémorable de la page : une seule barre où la dépense dépasse la
+ * recette, l'écart étant littéralement le trou à combler. Elle se resserre en
+ * direct au fil des décisions.
+ */
+.spine {
+  margin: 2.5rem 0 0;
+}
+
+.spine-track {
+  position: relative;
+  height: 74px;
+  background: var(--ink-800);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.spine-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  transition: width 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spine-revenue {
+  background: linear-gradient(180deg, var(--bleu) 0%, var(--bleu-deep) 100%);
+}
+
+.spine-gap {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--rouge-deep) 0 9px,
+    #6d1725 9px 18px
+  );
+  border-left: 1px solid #ece5d64d;
+}
+
+.spine-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.6rem;
+}
+
+/* ---------- Indicateurs ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+}
+
+.tile {
+  padding: 1.15rem 1.25rem 1.3rem;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, #ece5d605, transparent);
+}
+
+.tile-value {
+  font-size: clamp(1.5rem, 3.4vw, 2.1rem);
+  line-height: 1.05;
+  margin-top: 0.45rem;
+  display: block;
+}
+
+.tile-sub {
+  font-size: 0.78rem;
+  color: var(--paper-dim);
+  margin-top: 0.3rem;
+}
+
+.delta-up { color: var(--bleu); }
+.delta-down { color: var(--rouge); }
+.neutral { color: var(--paper-faint); }
+
+/* ---------- Le grand livre ---------- */
+
+.ledger {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.row:hover {
+  background: #ece5d608;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--bleu);
+  outline-offset: -2px;
+}
+
+.row-depth-0 { font-weight: 600; }
+
+.row-label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Filet proportionnel : le poids du poste, lisible d'un coup d'œil. */
+.row-bar {
+  height: 2px;
+  background: var(--paper-faint);
+  opacity: 0.55;
+  transition: width 400ms ease;
+}
+
+.row-amount {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.chevron {
+  width: 1.6rem;
+  color: var(--paper-faint);
+  font-size: 0.7rem;
+  transition: transform 200ms ease;
+}
+
+.chevron.open { transform: rotate(90deg); }
+
+.locked {
+  color: var(--paper-faint);
+  font-style: italic;
+}
+
+/* ---------- Panneau de décision ---------- */
+
+.panel {
+  background: var(--ink-800);
+  border: 1px solid var(--rule-strong);
+  box-shadow: var(--shadow-lift);
+  padding: 1.15rem 1.25rem 1.35rem;
+}
+
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 26px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--rouge) 0%, var(--ink-500) 50%, var(--bleu) 100%);
+}
+
+.slider::-moz-range-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--rouge) 0%, var(--ink-500) 50%, var(--bleu) 100%);
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 22px;
+  margin-top: -9px;
+  background: var(--paper);
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px var(--ink-900), 0 4px 12px -4px #000;
+}
+
+.slider::-moz-range-thumb {
+  width: 13px;
+  height: 22px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--paper);
+}
+
+.btn {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.5rem 0.9rem;
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid var(--rule-strong);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.btn:hover { background: #ece5d612; border-color: var(--paper-faint); }
+.btn-primary { background: var(--bleu-deep); border-color: var(--bleu); }
+.btn-primary:hover { background: var(--bleu); }
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--rule-strong);
+  font-size: 0.78rem;
+}
+
+/* ---------- Apparition à l'ouverture ---------- */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.rise {
+  animation: rise 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Adaptation aux petits écrans ---------- */
+
+/*
+ * Sous 900 px, le panneau latéral passe sous le grand livre — mais il porte
+ * l'objectif et le récapitulatif des décisions, c'est-à-dire le retour
+ * immédiat sur ce que le joueur vient de faire. Le reléguer en bas de page le
+ * rendrait invisible : il reste donc collé en haut du flux, au-dessus du livre.
+ */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .layout > aside {
+    order: -1;
+    position: static !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .masthead h1 {
+    font-size: clamp(2.6rem, 15vw, 4.5rem);
+  }
+
+  .spine-labels {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .spine-labels > * {
+    text-align: left !important;
+  }
+
+  .row {
+    grid-template-columns: 1.3rem 1fr auto;
+    gap: 0.4rem;
+  }
+
+  .row-amount {
+    font-size: 0.8rem;
+  }
+}

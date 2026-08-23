@@ -96,7 +96,59 @@ async function main(): Promise<void> {
   }
 
   report(snapshot)
+  // L'instantané complet reste l'artefact d'audit : lisible, chaque nœud
+  // portant sa source en clair. L'application, elle, consomme une version
+  // compacte où les sources sont dédupliquées.
   await writeGenerated('snapshot.json', snapshot)
+  await writeGenerated('board.json', compact(snapshot))
+}
+
+/**
+ * Compacte l'instantané pour le chargement navigateur.
+ *
+ * Chaque nœud porte la même poignée de références de source, répétées un
+ * millier de fois — l'essentiel du poids du fichier. On les extrait dans une
+ * table et les nœuds n'en gardent qu'un indice. La traçabilité est intacte,
+ * le fichier divisé par plusieurs.
+ */
+function compact(snapshot: FiscalSnapshot): unknown {
+  const sources: string[] = []
+  const keyed = new Map<string, number>()
+  const intern = (source: unknown): number => {
+    const key = JSON.stringify(source)
+    let i = keyed.get(key)
+    if (i === undefined) {
+      i = sources.length
+      sources.push(key)
+      keyed.set(key, i)
+    }
+    return i
+  }
+  const strip = (nodes: Array<BudgetNode | { id: string; label: string; amount: number; kind: string; source: unknown; children?: unknown[] }>): unknown[] =>
+    nodes.map((n) => ({
+      id: n.id,
+      label: n.label,
+      kind: n.kind,
+      // Arrondi à l'euro : la précision infra-euro est du bruit de conversion.
+      amount: Math.round(n.amount),
+      src: intern(n.source),
+      ...(n.children?.length ? { children: strip(n.children as never) } : {}),
+    }))
+
+  // Les sources des agrégats ne sont portées par aucun nœud : sans cet appel
+  // explicite, elles manqueraient au colophon alors qu'elles fondent le
+  // tableau de bord tout entier.
+  for (const source of snapshot.aggregates.sources) intern(source)
+
+  return {
+    aggregates: snapshot.aggregates,
+    spending: strip(snapshot.spending),
+    revenue: strip(snapshot.revenue),
+    spendingConsolidation: snapshot.spendingConsolidation,
+    cofog: snapshot.cofog.map((c) => ({ ...c, source: undefined, src: intern(c.source) })),
+    sources: sources.map((s) => JSON.parse(s)),
+    builtAt: snapshot.builtAt,
+  }
 }
 
 /** Journal de construction : rend visible tout écart entre sources. */
