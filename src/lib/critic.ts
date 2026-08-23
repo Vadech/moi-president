@@ -2,6 +2,7 @@ import type { Indexed, Outcome } from '../../lib/engine/index.ts'
 import type { Analysis } from './analysis'
 import type { Board } from './board'
 import { pathLabels } from './changes'
+import { buildRequestBody, DEEPSEEK_API } from './critique-request'
 
 /**
  * Critique du budget soumis, produite par un modèle de langage.
@@ -15,15 +16,6 @@ import { pathLabels } from './changes'
  * l'API suit la convention OpenAI ; l'appel se fait donc en HTTP direct.
  */
 
-const API = 'https://api.deepseek.com/chat/completions'
-const MODEL = 'deepseek-v4-pro'
-
-/**
- * `deepseek-v4-pro` est un modèle à raisonnement : il dépense l'essentiel de son
- * enveloppe en réflexion avant d'écrire quoi que ce soit. Une enveloppe trop
- * courte renvoie une réponse vide avec `finish_reason: length`, sans erreur.
- */
-const MAX_TOKENS = 16000
 
 export type Challenge = {
   /** Identifiant du poste visé, pour relier la critique à la décision. */
@@ -48,49 +40,6 @@ export type Critique = {
 
 const SEVERITES = new Set(['faible', 'moyenne', 'forte'])
 
-const SYSTEM = `Tu es un rapporteur de la commission des finances chargé d'examiner un projet de budget.
-
-Ton rôle est de CONTESTER. Le joueur a arbitré ; tu opposes à chaque arbitrage l'objection
-la plus solide qu'un contradicteur compétent formulerait, puis tu mets en cause le résultat
-d'ensemble. Tu n'es ni complaisant ni gratuitement hostile : une critique qui ne tient pas
-debout ne sert à rien.
-
-Règles impératives :
-
-1. Tu ne disposes d'AUCUNE source en dehors du dossier chiffré qui t'est transmis. N'avance
-   jamais un montant, un pourcentage, un effectif ou une date qui n'y figure pas. Si un
-   argument exigeait un chiffre dont tu ne disposes pas, formule-le sans le chiffre, ou dis
-   que la donnée manque.
-2. Les montants du dossier sont en euros. Exprime-les en milliards avec une décimale.
-3. Tu ne prescris pas de politique. Tu ne dis pas au joueur ce qu'il aurait fallu faire ni
-   quel camp a raison. Tu exposes les conséquences, les contradictions et les impasses de ce
-   qu'il a décidé.
-4. Le calcul du jeu est purement comptable : aucun effet sur la croissance, l'emploi ou
-   l'assiette fiscale n'est simulé, et l'exercice est unique. Si un arbitrage repose
-   implicitement sur un rendement pluriannuel ou sur un effet de retour, c'est précisément
-   une faiblesse à relever.
-5. Écris en français, dans une langue nette et concrète. Pas de jargon décoratif, pas de
-   formule d'introduction, pas de flatterie.
-
-Tu réponds par un objet json valide, et rien d'autre — ni texte avant, ni balise de code.
-Sa forme est exactement :
-
-{
-  "verdict": "deux à quatre phrases mettant en cause le résultat d'ensemble : ce que ce budget accomplit réellement, ce qu'il esquive, et si l'équilibre trouvé tient",
-  "challenges": [
-    {
-      "targetId": "identifiant exact du poste, repris du dossier",
-      "titre": "formulation courte et incisive de l'objection",
-      "critique": "deux à quatre phrases opposant l'objection la plus solide à ce choix précis",
-      "contreArgument": "une à deux phrases donnant la meilleure défense possible du choix",
-      "severite": "faible | moyenne | forte"
-    }
-  ],
-  "anglesMorts": ["deux à quatre points que ce budget laisse entièrement de côté"],
-  "questionFinale": "une question que le joueur devrait savoir trancher avant de défendre ce budget"
-}
-
-"challenges" comporte une entrée par décision du joueur, classées par enjeu décroissant.`
 
 /**
  * Dossier chiffré transmis au modèle.
@@ -161,19 +110,30 @@ export function buildBriefing(
 }
 
 /**
+ * Proxy détenant la clé.
+ *
+ * C'est le seul mode acceptable en ligne : la page n'embarque aucune clé et
+ * appelle un service qui l'ajoute au passage. Voir `deploy/` pour le proxy et
+ * le README pour la mise en place.
+ */
+const ENDPOINT = process.env.NEXT_PUBLIC_CRITIC_ENDPOINT ?? ''
+
+/**
  * Clé inscrite au moment de la construction.
  *
  * ATTENTION : le jeu est un export statique. Toute valeur `NEXT_PUBLIC_` est
  * inscrite en clair dans le bundle JavaScript servi au navigateur — une clé
- * renseignée ici est donc lisible par quiconque ouvre l'inspecteur. C'est
- * acceptable pour un usage local ; ça ne l'est pas pour une mise en ligne, où
- * il faut passer par un service intermédiaire qui porte la clé.
+ * renseignée ici est donc lisible par quiconque ouvre l'inspecteur. À réserver
+ * strictement à un usage local ; en ligne, utiliser le proxy.
  */
 const BUILD_KEY = process.env.NEXT_PUBLIC_DEEPSEEK_KEY ?? ''
 
-/** Vrai si aucune clé n'a été inscrite au build : le joueur doit fournir la sienne. */
+/**
+ * Vrai si le joueur doit fournir sa propre clé : ni proxy configuré, ni clé
+ * inscrite au build.
+ */
 export function needsOwnKey(): boolean {
-  return BUILD_KEY.length === 0
+  return ENDPOINT.length === 0 && BUILD_KEY.length === 0
 }
 
 export type CritiqueProgress = {
@@ -187,26 +147,24 @@ export async function runCritique(
   playerKey: string | null,
   { onThinking, signal }: CritiqueProgress = {},
 ): Promise<Critique> {
+  /*
+   * Deux chemins, une seule lecture de flux. Le proxy renvoie le flux de
+   * DeepSeek tel quel : la suite du code ne fait donc aucune différence entre
+   * les deux modes, et l'affichage du raisonnement fonctionne dans les deux.
+   */
+  const viaProxy = ENDPOINT.length > 0
   const key = BUILD_KEY || playerKey
-  if (!key) throw new Error('Aucune clé d’API renseignée.')
+  if (!viaProxy && !key) throw new Error('Aucune clé d’API renseignée.')
 
-  const response = await fetch(API, {
+  const response = await fetch(viaProxy ? ENDPOINT : DEEPSEEK_API, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    headers: viaProxy
+      ? { 'Content-Type': 'application/json' }
+      : { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     signal,
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      stream: true,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: SYSTEM },
-        {
-          role: 'user',
-          content: `Voici le dossier chiffré du budget soumis. Examine-le et rends ta critique.\n\n${briefing}`,
-        },
-      ],
-    }),
+    // Le proxy reconstruit la requête à partir du seul dossier : il ne relaie
+    // pas ce qu'on lui envoie, faute de quoi il serait un relais généraliste.
+    body: viaProxy ? JSON.stringify({ briefing }) : buildRequestBody(briefing),
   })
 
   if (!response.ok || !response.body) {

@@ -9,12 +9,15 @@
     "build:data": "tsx scripts/build-data.ts",
     "data": "npm run fetch && npm run build:data",
     "test": "tsx --test lib/**/*.test.ts src/**/*.test.ts",
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "netlify dev",
+    "build": "next build && tsx scripts/check-export.ts",
     "start": "next start",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:export": "tsx scripts/check-export.ts",
+    "dev:static": "next dev"
   },
   "devDependencies": {
+    "@netlify/functions": "^6.0.0",
     "@playwright/test": "^1.62.1",
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",

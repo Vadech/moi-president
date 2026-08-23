@@ -1,0 +1,18 @@
+# Déploiement Netlify de « Moi, Président ».
+#
+# Le site est un export statique ; seule la contradiction du budget passe par
+# une fonction, qui détient la clé DeepSeek. La clé se pose dans l'interface
+# Netlify (Site settings › Environment variables) sous le nom DEEPSEEK_KEY, et
+# JAMAIS dans ce fichier — il est versionné.
+
+[build]
+  command = "npm run build"
+  publish = "out"
+
+[build.environment]
+  # La page appelle la fonction sur son propre domaine : aucune clé n'entre
+  # dans le bundle servi au navigateur.
+  NEXT_PUBLIC_CRITIC_ENDPOINT = "/api/critique"
+
+# Le chemin, la méthode et le plafond d'appels sont déclarés dans la fonction
+# elle-même (netlify/functions/critique.mts), au plus près du code concerné.

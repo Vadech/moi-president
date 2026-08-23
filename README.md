@@ -101,34 +101,39 @@ présentée comme telle à l'écran. Le modèle ne reçoit que le dossier chiffr
 construit à partir des données du jeu, et la consigne lui interdit d'avancer un
 montant qui n'y figure pas.
 
-### Clé d'API — à lire avant toute mise en ligne
+### Où vit la clé d'API
 
-Le jeu est un export statique : **il n'existe aucun endroit où dissimuler une
-clé**. Deux modes sont possibles.
+Le jeu est un export statique : **tout ce que le build y inscrit est servi en
+clair au navigateur**. La clé passe donc par une fonction Netlify, sur le même
+domaine que le site.
 
 | Mode | Mise en place | Qui voit la clé |
 |---|---|---|
-| Clé du joueur | rien à faire | elle reste dans son navigateur (`localStorage`) |
-| Clé inscrite au build | `NEXT_PUBLIC_DEEPSEEK_KEY` dans `.env.local` | **tout visiteur du site** |
+| **Fonction Netlify** (recommandé) | `DEEPSEEK_KEY` dans les variables du site | personne |
+| Clé du joueur | rien à faire | lui seul (`localStorage`) |
+| Clé inscrite au build | `NEXT_PUBLIC_DEEPSEEK_KEY` | **tout visiteur** — usage local strictement |
 
-`NEXT_PUBLIC_DEEPSEEK_KEY` est inscrite **en clair dans le bundle JavaScript**
-servi au navigateur. C'est acceptable pour un usage local ; ça ne l'est pas pour
-un déploiement public. Pour mettre le jeu en ligne avec une clé partagée, il
-faut un service intermédiaire qui porte la clé et expose un point d'accès
-appelé par la page — l'export statique ne suffit plus.
+`npm run build` refuse de produire un export contenant une clé : la
+vérification `scripts/check-export.ts` échoue plutôt que de laisser partir un
+secret sans que personne ne s'en aperçoive.
 
-`.env.local` est exclu du suivi de version.
+Voir `netlify/functions/README.md` pour la mise en place et ce qui protège la
+clé une fois en ligne.
 
 ## Mise en route
 
 ```bash
 npm install
-npm run data      # télécharge et normalise les données publiques
-npm run test      # tests du moteur et de l'analyse
-npm run dev       # http://localhost:3000
-npm run build     # export statique dans out/
-npm run test:e2e  # tests de bout en bout (requiert l'export servi sur :4321)
+npm run data          # télécharge et normalise les données publiques
+npm run test          # tests du moteur, de l'analyse et des leviers fiscaux
+npm run dev           # site + fonction, via la CLI Netlify
+npm run dev:static    # site seul, sans la contradiction
+npm run build         # export statique dans out/, refusé s'il contient un secret
+npm run test:e2e      # tests de bout en bout (export servi sur :4321)
 ```
+
+Le développement local passe par `netlify dev` : `next dev` seul ne sert pas la
+fonction, et la contradiction resterait injoignable.
 
 L'application est un export statique : pas de serveur, pas de base de données.
 Les données sont figées au moment de la construction.
@@ -143,6 +148,7 @@ lib/engine/         moteur de simulation, pur et testé isolément
 src/lib/analysis    conséquences chiffrées d'un budget soumis
 src/lib/critic      dossier transmis au modèle et lecture de sa réponse
 src/                interface Next.js
+netlify/functions/  proxy détenant la clé d'API en ligne
 tests/              tests de bout en bout sur l'export statique
 ```
 
