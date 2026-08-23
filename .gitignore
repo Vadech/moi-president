@@ -3,3 +3,6 @@ node_modules/
 out/
 *.tsbuildinfo
 .DS_Store
+shot-*.png
+test-results/
+playwright-report/
