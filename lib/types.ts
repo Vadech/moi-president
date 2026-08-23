@@ -1,0 +1,126 @@
+/**
+ * Modèle de données de « Moi, Président ».
+ *
+ * Principe directeur : aucun montant n'existe dans ce jeu sans une référence
+ * vérifiable vers la publication officielle dont il est tiré. Un chiffre sans
+ * `SourceRef` est un bug, pas une approximation.
+ *
+ * Toutes les valeurs monétaires sont en EUROS COURANTS (pas en millions, pas en
+ * milliards) et stockées en `number`. À l'échelle des finances publiques le plus
+ * grand montant manipulé (~1,7e12) reste très en deçà de Number.MAX_SAFE_INTEGER
+ * (~9,0e15), donc la précision entière est garantie.
+ */
+
+/** Référence vers la publication officielle d'où provient une donnée. */
+export type SourceRef = {
+  /** Identifiant du producteur : 'eurostat', 'dgfip', 'insee', 'ofgl', 'secu'… */
+  producer: string
+  /** Intitulé humain de la publication. */
+  dataset: string
+  /** URL directe vers la donnée ou sa fiche descriptive. */
+  url: string
+  /** Date de consultation, au format ISO (AAAA-MM-JJ). */
+  retrieved: string
+  /** Exercice comptable auquel le montant se rapporte. */
+  year: number
+}
+
+/**
+ * Sous-secteurs des administrations publiques, au sens de la comptabilité
+ * nationale (SEC 2010). Le jeu raisonne d'abord par sous-secteur, car chacun
+ * dispose d'une nomenclature native exacte — plutôt que par une ventilation
+ * fonctionnelle qu'il faudrait reconstruire nous-mêmes.
+ */
+export const SUBSECTORS = {
+  S1311: 'État et organismes divers d’administration centrale',
+  S1313: 'Administrations publiques locales',
+  S1314: 'Administrations de sécurité sociale',
+} as const
+
+export type SubsectorCode = keyof typeof SUBSECTORS
+
+/**
+ * Nœud de l'arbre budgétaire. L'arbre est volontairement récursif et agnostique
+ * de la nomenclature : il porte aussi bien une mission LOLF, une branche de la
+ * Sécurité sociale qu'un agrégat de dépense locale.
+ */
+export type BudgetNode = {
+  /** Identifiant stable et unique dans tout l'arbre (ex. 'S1311.mission.DA'). */
+  id: string
+  /** Intitulé officiel, tel que publié. */
+  label: string
+  /** Sous-secteur de rattachement. */
+  subsector: SubsectorCode
+  /** Nomenclature d'origine : 'lolf-mission', 'lolf-programme', 'ondam'… */
+  kind: string
+  /** Montant en euros courants. Pour un nœud parent, doit égaler la somme des enfants. */
+  amount: number
+  /** Provenance du montant. */
+  source: SourceRef
+  /** Effectifs en équivalents temps plein travaillé, lorsque la donnée existe. */
+  etpt?: number
+  children?: BudgetNode[]
+}
+
+/** Recette publique : prélèvement obligatoire ou autre ressource. */
+export type RevenueNode = {
+  id: string
+  label: string
+  subsector: SubsectorCode
+  kind: string
+  amount: number
+  source: SourceRef
+  children?: RevenueNode[]
+}
+
+/** Agrégats macro-budgétaires de l'ensemble des administrations publiques. */
+export type Aggregates = {
+  year: number
+  /** Produit intérieur brut en euros courants. */
+  gdp: number
+  /** Dépense totale des APU (TE), consolidée. */
+  expenditure: number
+  /** Recette totale des APU (TR), consolidée. */
+  revenue: number
+  /** Capacité (+) ou besoin (−) de financement, au sens de Maastricht. */
+  balance: number
+  /** Dette brute consolidée au sens de Maastricht. */
+  debt: number
+  sources: SourceRef[]
+}
+
+/**
+ * Écart de consolidation entre la somme des sous-secteurs et le total APU.
+ *
+ * Les transferts entre administrations (dotations de l'État aux collectivités,
+ * subventions d'équilibre aux régimes de retraite…) sont comptés une fois dans
+ * chaque sous-secteur mais une seule fois dans le total. Cet écart est affiché
+ * au joueur, jamais absorbé silencieusement : le masquer reviendrait à laisser
+ * croire que les sous-secteurs s'additionnent, ce qui est faux.
+ */
+export type Consolidation = {
+  sumOfSubsectors: number
+  consolidatedTotal: number
+  /** Négatif : montant des flux internes neutralisés. */
+  adjustment: number
+}
+
+/** Instantané complet des finances publiques, servi à l'application. */
+export type FiscalSnapshot = {
+  aggregates: Aggregates
+  spending: BudgetNode[]
+  revenue: RevenueNode[]
+  spendingConsolidation: Consolidation
+  /** Vue fonctionnelle COFOG, reprise telle quelle d'Eurostat (aucun remapping). */
+  cofog: CofogEntry[]
+  builtAt: string
+}
+
+export type CofogEntry = {
+  code: string
+  label: string
+  amount: number
+  /** Ventilation par sous-secteur, lorsqu'Eurostat la publie. */
+  bySubsector: Partial<Record<SubsectorCode, number>>
+  source: SourceRef
+}

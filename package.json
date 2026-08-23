@@ -1,0 +1,21 @@
+{
+  "name": "moi-president",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulateur du budget des administrations publiques françaises, fondé exclusivement sur les données publiques officielles.",
+  "scripts": {
+    "fetch": "tsx scripts/fetch-all.ts",
+    "build:data": "tsx scripts/build-data.ts",
+    "data": "npm run fetch && npm run build:data",
+    "test": "tsx --test lib/**/*.test.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
+}
