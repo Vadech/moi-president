@@ -1,4 +1,4 @@
-import { fetchAggregates, fetchCofog, fetchSubsectorTotals } from './sources/eurostat.ts'
+import { fetchAggregates, fetchCofog, fetchPeers, fetchPopulation, fetchSubsectorTotals } from './sources/eurostat.ts'
 import { fetchEtatRevenue, fetchEtatSpending } from './sources/etat-lolf.ts'
 import { md, writeGenerated } from './lib/http.ts'
 import type { BudgetNode, Consolidation, FiscalSnapshot, SubsectorCode } from '../lib/types.ts'
@@ -18,12 +18,14 @@ const ETAT_REVENUE_DS = 'plf25-recettes-du-budget-general'
 async function main(): Promise<void> {
   process.stdout.write(`Construction de l'instantané (comptes ${ACCOUNTS_YEAR}, budget ${BUDGET_YEAR})\n`)
 
-  const [aggregates, cofog, subsectorTotals, etatSpending, etatRevenue] = await Promise.all([
+  const [aggregates, cofog, subsectorTotals, etatSpending, etatRevenue, population, peers] = await Promise.all([
     fetchAggregates(ACCOUNTS_YEAR),
     fetchCofog(ACCOUNTS_YEAR),
     fetchSubsectorTotals(ACCOUNTS_YEAR),
     fetchEtatSpending(ETAT_SPENDING_DS, `PLF ${BUDGET_YEAR} — Dépenses selon destination`, BUDGET_YEAR),
     fetchEtatRevenue(ETAT_REVENUE_DS, `PLF ${BUDGET_YEAR} — Recettes du budget général`, BUDGET_YEAR),
+    fetchPopulation(ACCOUNTS_YEAR),
+    fetchPeers(ACCOUNTS_YEAR),
   ])
 
   /**
@@ -88,6 +90,11 @@ async function main(): Promise<void> {
 
   const snapshot: FiscalSnapshot = {
     aggregates,
+    context: {
+      population: population.count,
+      peers: peers.peers,
+      sources: [population.source, ...peers.sources],
+    },
     spending,
     revenue: etatRevenue,
     spendingConsolidation,
@@ -138,10 +145,11 @@ function compact(snapshot: FiscalSnapshot): unknown {
   // Les sources des agrégats ne sont portées par aucun nœud : sans cet appel
   // explicite, elles manqueraient au colophon alors qu'elles fondent le
   // tableau de bord tout entier.
-  for (const source of snapshot.aggregates.sources) intern(source)
+  for (const source of [...snapshot.aggregates.sources, ...snapshot.context.sources]) intern(source)
 
   return {
     aggregates: snapshot.aggregates,
+    context: snapshot.context,
     spending: strip(snapshot.spending),
     revenue: strip(snapshot.revenue),
     spendingConsolidation: snapshot.spendingConsolidation,

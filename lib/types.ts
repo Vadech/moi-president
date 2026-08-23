@@ -105,9 +105,30 @@ export type Consolidation = {
   adjustment: number
 }
 
+/**
+ * Éléments de mise en perspective. Ils ne servent à aucun calcul de solde :
+ * ils traduisent les milliards en grandeurs que le joueur peut se représenter,
+ * et situent la France parmi ses voisins.
+ */
+export type Context = {
+  /** Population au 1er janvier de l'exercice. */
+  population: number
+  peers: PeerRatios[]
+  sources: SourceRef[]
+}
+
+export type PeerRatios = {
+  code: string
+  label: string
+  expenditureRatio: number
+  revenueRatio: number
+  debtRatio: number
+}
+
 /** Instantané complet des finances publiques, servi à l'application. */
 export type FiscalSnapshot = {
   aggregates: Aggregates
+  context: Context
   spending: BudgetNode[]
   revenue: RevenueNode[]
   spendingConsolidation: Consolidation

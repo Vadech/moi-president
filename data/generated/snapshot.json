@@ -30,6 +30,83 @@
       }
     ]
   },
+  "context": {
+    "population": 68669303,
+    "peers": [
+      {
+        "code": "FR",
+        "label": "France",
+        "expenditureRatio": 57,
+        "revenueRatio": 51.2,
+        "debtRatio": 112.6
+      },
+      {
+        "code": "EU27_2020",
+        "label": "Union européenne - 27 pays (à partir de 2020)",
+        "expenditureRatio": 49.1,
+        "revenueRatio": 46,
+        "debtRatio": 80.7
+      },
+      {
+        "code": "DE",
+        "label": "Allemagne",
+        "expenditureRatio": 49.4,
+        "revenueRatio": 46.8,
+        "debtRatio": 62.2
+      },
+      {
+        "code": "IT",
+        "label": "Italie",
+        "expenditureRatio": 50.4,
+        "revenueRatio": 47,
+        "debtRatio": 134.7
+      },
+      {
+        "code": "ES",
+        "label": "Espagne",
+        "expenditureRatio": 45.5,
+        "revenueRatio": 42.3,
+        "debtRatio": 101.6
+      },
+      {
+        "code": "NL",
+        "label": "Pays-Bas",
+        "expenditureRatio": 44.4,
+        "revenueRatio": 43.6,
+        "debtRatio": 43.8
+      },
+      {
+        "code": "SE",
+        "label": "Suède",
+        "expenditureRatio": 50.5,
+        "revenueRatio": 48.8,
+        "debtRatio": 34.2
+      }
+    ],
+    "sources": [
+      {
+        "producer": "eurostat",
+        "dataset": "Eurostat — Population au 1er janvier (demo_pjan)",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjan?format=JSON&lang=fr&geo=FR&time=2024&sex=T&age=TOTAL",
+        "retrieved": "2026-08-23",
+        "year": 2024
+      },
+      {
+        "producer": "eurostat",
+        "dataset": "Eurostat — Comptes des administrations publiques (gov_10a_main)",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_main?format=JSON&lang=fr&time=2024&unit=PC_GDP&sector=S13&na_item=TE&na_item=TR&geo=FR&geo=EU27_2020&geo=DE&geo=IT&geo=ES&geo=NL&geo=SE",
+        "retrieved": "2026-08-23",
+        "year": 2024
+      },
+      {
+        "producer": "eurostat",
+        "dataset": "Eurostat — Dette publique notifiée (gov_10dd_edpt1)",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10dd_edpt1?format=JSON&lang=fr&time=2024&unit=PC_GDP&sector=S13&na_item=GD&geo=FR&geo=EU27_2020&geo=DE&geo=IT&geo=ES&geo=NL&geo=SE",
+        "retrieved": "2026-08-23",
+        "year": 2024
+      }
+    ]
+  },
   "spending": [
     {
       "id": "S1311",
@@ -19837,5 +19914,5 @@
       }
     }
   ],
-  "builtAt": "2026-08-23T20:41:41.959Z"
+  "builtAt": "2026-08-23T20:58:01.710Z"
 }

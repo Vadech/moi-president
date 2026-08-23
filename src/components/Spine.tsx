@@ -1,65 +1,126 @@
 'use client'
 
 import type { Indicators } from '../../lib/engine/index.ts'
-import { euros, pct } from '../lib/board'
+import { euros, pct, signed } from '../lib/board'
 import { useTween } from './useTween'
 
 /**
  * L'échine du déficit : recettes en bleu, dépenses au-delà en rouge hachuré.
  *
- * Une seule barre porte tout le propos du jeu — la France dépense plus qu'elle
- * ne perçoit, et l'écart est un trou visible. Elle se resserre en direct à
- * mesure que le joueur décide, ce qui donne à ses arbitrages une conséquence
- * immédiatement lisible.
+ * La barre est cadrée sur la dépense INITIALE, non sur la dépense courante.
+ * Un cadrage glissant ferait toujours remplir toute la largeur, et couper
+ * vingt milliards ne changerait rien à l'image. Avec un repère fixe, la barre
+ * se rétracte pour de bon, et deux traits fantômes rappellent d'où l'on part.
  */
-export default function Spine({ indicators }: { indicators: Indicators }) {
-  const revenue = useTween(indicators.revenue)
-  const expenditure = useTween(indicators.expenditure)
+export default function Spine({ before, after }: { before: Indicators; after: Indicators }) {
+  const revenue = useTween(after.revenue)
+  const expenditure = useTween(after.expenditure)
 
-  // La barre est cadrée sur la dépense : c'est toujours le plus grand des deux.
-  const scale = Math.max(revenue, expenditure)
-  const revenueWidth = (revenue / scale) * 100
+  // Un peu d'air à droite, pour qu'une hausse de dépense reste représentable.
+  const scale = Math.max(before.expenditure, before.revenue) * 1.06
+  const at = (value: number) => `${(value / scale) * 100}%`
+
   const surplus = revenue > expenditure
+  const moved = Math.abs(after.balance - before.balance) > 5e8
 
   return (
     <section className="spine rise" style={{ animationDelay: '260ms' }} aria-label="Équilibre entre recettes et dépenses">
       <div className="spine-track">
-        <div className="spine-fill spine-revenue" style={{ width: `${revenueWidth}%` }} />
+        <div className="spine-fill spine-revenue" style={{ width: at(revenue) }} />
         <div
           className="spine-fill spine-gap"
           style={{
-            left: `${revenueWidth}%`,
-            width: `${100 - revenueWidth}%`,
-            // En excédent, l'écart n'est plus un manque : on le neutralise.
+            left: at(revenue),
+            width: at(Math.max(0, expenditure - revenue)),
             background: surplus ? 'var(--bleu-deep)' : undefined,
           }}
         />
+
+        {/* Repères de la situation héritée, visibles dès qu'on s'en écarte. */}
+        {moved && (
+          <>
+            <Ghost position={at(before.revenue)} label="recettes initiales" tone="var(--bleu)" />
+            <Ghost position={at(before.expenditure)} label="dépenses initiales" tone="var(--rouge)" align="right" />
+          </>
+        )}
       </div>
 
       <div className="spine-labels">
-        <div>
-          <div className="eyebrow">Recettes publiques</div>
-          <div className="num" style={{ fontSize: '1.05rem', color: 'var(--bleu)' }}>
-            {euros(revenue)}
-          </div>
-        </div>
+        <Figure label="Recettes publiques" value={revenue} tone="var(--bleu)" change={after.revenue - before.revenue} />
 
-        <div style={{ textAlign: 'center' }}>
-          <div className="eyebrow">{surplus ? 'Excédent' : 'Déficit'}</div>
-          <div
-            className="num"
-            style={{ fontSize: '1.05rem', color: surplus ? 'var(--bleu)' : 'var(--rouge)' }}
-          >
-            {euros(Math.abs(revenue - expenditure))}
-            <span style={{ color: 'var(--paper-faint)' }}> · {pct(Math.abs(indicators.balanceRatio))} du PIB</span>
-          </div>
-        </div>
+        <Figure
+          label={surplus ? 'Excédent' : 'Déficit'}
+          value={Math.abs(revenue - expenditure)}
+          tone={surplus ? 'var(--bleu)' : 'var(--rouge)'}
+          align="center"
+          suffix={` · ${pct(Math.abs(after.balanceRatio))} du PIB`}
+          change={Math.abs(before.balance) - Math.abs(after.balance)}
+          changeLabel="de trou comblé"
+        />
 
-        <div style={{ textAlign: 'right' }}>
-          <div className="eyebrow">Dépenses publiques</div>
-          <div className="num" style={{ fontSize: '1.05rem' }}>{euros(expenditure)}</div>
-        </div>
+        <Figure
+          label="Dépenses publiques"
+          value={expenditure}
+          align="right"
+          change={after.expenditure - before.expenditure}
+        />
       </div>
     </section>
+  )
+}
+
+/** Trait fantôme marquant une position d'origine sur la barre. */
+function Ghost({
+  position,
+  label,
+  tone,
+  align = 'left',
+}: {
+  position: string
+  label: string
+  tone: string
+  align?: 'left' | 'right'
+}) {
+  return (
+    <div className="spine-ghost" style={{ left: position, borderColor: tone }} aria-hidden="true">
+      <span className="spine-ghost-label" style={{ [align === 'right' ? 'right' : 'left']: '0.35rem' }}>
+        {label}
+      </span>
+    </div>
+  )
+}
+
+function Figure({
+  label,
+  value,
+  tone,
+  align = 'left',
+  suffix,
+  change,
+  changeLabel,
+}: {
+  label: string
+  value: number
+  tone?: string
+  align?: 'left' | 'center' | 'right'
+  suffix?: string
+  change: number
+  changeLabel?: string
+}) {
+  const moved = Math.abs(change) > 5e8
+  return (
+    <div style={{ textAlign: align }}>
+      <div className="eyebrow">{label}</div>
+      <div className="num" style={{ fontSize: '1.05rem', color: tone }}>
+        {euros(value)}
+        {suffix && <span style={{ color: 'var(--paper-faint)' }}>{suffix}</span>}
+      </div>
+      {moved && (
+        <div className="num spine-change">
+          {signed(change)}
+          {changeLabel ? ` ${changeLabel}` : ''}
+        </div>
+      )}
+    </div>
   )
 }

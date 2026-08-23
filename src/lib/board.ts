@@ -1,4 +1,4 @@
-import type { SourceRef } from '../../lib/types.ts'
+import type { Context, SourceRef } from '../../lib/types.ts'
 import type { NodeLike, SimulationInput } from '../../lib/engine/index.ts'
 
 /**
@@ -20,6 +20,7 @@ export type BoardNode = {
 
 export type Board = SimulationInput & {
   aggregates: SimulationInput['aggregates'] & { year: number }
+  context: Context
   spending: BoardNode[]
   revenue: BoardNode[]
   spendingConsolidation: { sumOfSubsectors: number; consolidatedTotal: number; adjustment: number }
@@ -68,9 +69,15 @@ function sign(value: number): string {
   return value < 0 ? '−' : ''
 }
 
-/** Variation signée, avec le signe explicite y compris pour les hausses. */
-export function signed(value: number, digits = 1): string {
-  const body = euros(Math.abs(value), digits)
-  if (Math.abs(value) < 5e5) return '—'
-  return `${value < 0 ? '−' : '+'} ${body}`
+/**
+ * Variation signée, le signe explicite y compris pour les hausses.
+ *
+ * En deçà du plancher, la variation s'efface : aux échelles du budget de
+ * l'État, un écart de quelques centaines de milliers d'euros relève de
+ * l'arrondi et afficherait « + 0,0 Md€ ». Le plancher est réglable, car une
+ * même variation ramenée à l'habitant se compte en euros et doit s'afficher.
+ */
+export function signed(value: number, digits = 1, floor = 5e5): string {
+  if (Math.abs(value) < floor) return '—'
+  return `${value < 0 ? '−' : '+'} ${euros(Math.abs(value), digits)}`
 }

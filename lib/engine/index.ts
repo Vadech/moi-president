@@ -89,7 +89,7 @@ export type Outcome = {
  */
 const LOCKED = new Set(['S1311.mission.RD', 'S1311.mission.ZC'])
 
-type Indexed = {
+export type Indexed = {
   node: NodeLike
   kind: 'depense' | 'recette'
   /** Identifiant du poste englobant, absent à la racine. */
@@ -117,7 +117,7 @@ export function indexSnapshot(snapshot: SimulationInput): Map<string, Indexed> {
 }
 
 /** Remonte la chaîne des postes englobants, du parent immédiat à la racine. */
-function ancestors(index: Map<string, Indexed>, id: string): string[] {
+export function ancestors(index: Map<string, Indexed>, id: string): string[] {
   const out: string[] = []
   let current = index.get(id)?.parentId
   while (current) {

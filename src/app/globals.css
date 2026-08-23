@@ -29,7 +29,9 @@
   --bleu-deep: #24409c;
   --rouge: #d4384c;
   --rouge-deep: #8d1f2e;
-  --or: #c9a227;
+  /* Or validé contre le fond sombre : la nuance d'origine sortait de la bande
+     de clarté exigée pour un aplat de donnée. */
+  --or: #b08c1c;
 
   --shadow-lift: 0 1px 0 var(--rule-strong), 0 18px 40px -24px #000;
 
@@ -273,23 +275,114 @@ body {
   gap: 0.22rem;
 }
 
+.row-name-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
 .row-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Filet proportionnel : le poids du poste, lisible d'un coup d'œil. */
-.row-bar {
+/*
+ * Filet proportionnel : le poids du poste, lisible d'un coup d'œil.
+ * Sur un poste modifié, un second segment matérialise la part retirée ou
+ * ajoutée — la coupe se voit alors sans lire un seul chiffre.
+ */
+.row-bar-track {
+  position: relative;
   height: 2px;
+}
+
+.row-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
   background: var(--paper-faint);
   opacity: 0.55;
   transition: width 400ms ease;
 }
 
+.row-bar-change {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition: left 400ms ease, width 400ms ease;
+}
+
+.row-bar-change[data-tone='ameliore'] {
+  background: repeating-linear-gradient(-45deg, var(--bleu) 0 3px, transparent 3px 6px);
+}
+
+.row-bar-change[data-tone='degrade'] {
+  background: repeating-linear-gradient(-45deg, var(--rouge) 0 3px, transparent 3px 6px);
+}
+
+/* Les chiffres d'une ligne : montant hérité, flèche, montant décidé. */
+.row-figures {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .row-amount {
   font-size: 0.9rem;
   white-space: nowrap;
+}
+
+.row-amount-old {
+  color: var(--paper-faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.row-arrow {
+  color: var(--paper-faint);
+  font-size: 0.75rem;
+}
+
+.row-amount[data-tone='ameliore'] { color: var(--bleu); }
+.row-amount[data-tone='degrade'] { color: var(--rouge); }
+
+/* Un liseré signale la ligne touchée, y compris repliée. */
+.row-touched {
+  box-shadow: inset 2px 0 0 var(--or);
+  background: #b08c1c0f;
+}
+
+/* Étiquette compacte : ampleur d'une décision, ou cumul d'un poste replié. */
+.tag {
+  flex: none;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.tag[data-tone='ameliore'] { color: var(--bleu); }
+.tag[data-tone='degrade'] { color: var(--rouge); }
+.tag[data-tone='cumul'] { color: var(--or); }
+
+.btn-tight {
+  padding: 0.15rem 0.5rem;
+}
+
+.control {
+  margin: 0.5rem 0 0.9rem;
+  border-left: 2px solid var(--bleu);
+}
+
+.control-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .chevron {
@@ -439,5 +532,421 @@ body {
 
   .row-amount {
     font-size: 0.8rem;
+  }
+}
+
+/* ---------- Repères de la situation héritée ---------- */
+
+/*
+ * Traits verticaux marquant recettes et dépenses d'origine sur l'échine.
+ * Ils ne s'affichent qu'une fois le joueur écarté de la situation initiale :
+ * avant toute décision, ils se confondraient avec les bords de la barre.
+ */
+.spine-ghost {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed;
+  opacity: 0.75;
+  pointer-events: none;
+  transition: left 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spine-ghost-label {
+  position: absolute;
+  bottom: 0.3rem;
+  white-space: nowrap;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+
+.spine-change {
+  font-size: 0.76rem;
+  color: var(--paper-faint);
+  margin-top: 0.15rem;
+}
+
+/* ---------- Récapitulatif des décisions ---------- */
+
+.ledger-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  align-items: flex-start;
+  margin-top: 0.8rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.ledger-summary .tile-sub {
+  text-align: right;
+  line-height: 1.5;
+}
+
+.decision-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.decision {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.decision:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.decision-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.decision-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decision-remove {
+  flex: none;
+  background: none;
+  border: 0;
+  color: var(--paper-faint);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+  padding: 0 0.15rem;
+}
+
+.decision-remove:hover {
+  color: var(--rouge);
+}
+
+/* Lignée du poste : « Défense » seul ne situe rien. */
+.decision-path {
+  font-size: 0.68rem;
+  color: var(--paper-faint);
+  margin-top: 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decision-figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  color: var(--paper-dim);
+  margin-top: 0.35rem;
+}
+
+/* Part de la décision dans l'effort total. */
+.decision-share {
+  height: 2px;
+  background: var(--ink-600);
+  margin-top: 0.45rem;
+}
+
+.decision-share > span {
+  display: block;
+  height: 100%;
+  transition: width 400ms ease;
+}
+
+/* ---------- Analyse du budget soumis ---------- */
+
+.btn-submit {
+  width: 100%;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.btn-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.verdict-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #05070ce8;
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: center;
+  padding: clamp(0.5rem, 3vw, 2.5rem);
+  overflow-y: auto;
+  animation: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/*
+ * Le verdict se présente comme un texte officiel : filets doubles, colonne
+ * étroite, titrage néoclassique. Le joueur vient de voter un budget — il en
+ * lit les conséquences, il ne consulte pas un écran de score.
+ */
+.verdict {
+  position: relative;
+  width: min(52rem, 100%);
+  align-self: flex-start;
+  background: var(--ink-800);
+  border: 1px solid var(--rule-strong);
+  box-shadow: 0 40px 90px -40px #000;
+}
+
+.verdict:focus {
+  outline: none;
+}
+
+.verdict-head {
+  padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1.25rem, 4vw, 2.5rem) 1.2rem;
+  border-bottom: 3px double var(--rule-strong);
+}
+
+.verdict-title {
+  font-size: clamp(1.7rem, 4.5vw, 2.7rem);
+  margin: 0.5rem 3rem 0 0;
+}
+
+.verdict-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.verdict-body {
+  padding: 0 clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.verdict-section {
+  padding: 1.8rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.verdict-section:last-child {
+  border-bottom: 0;
+}
+
+.verdict-section-title {
+  font-size: 1.35rem;
+  margin: 0 0 0.5rem;
+}
+
+.verdict-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1.1rem;
+  margin-top: 1.1rem;
+}
+
+.verdict-figure strong {
+  display: block;
+  font-size: 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.verdict-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.1rem 0 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.verdict-list li {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, auto) 1fr;
+  gap: 0.9rem;
+  align-items: baseline;
+  font-size: 0.88rem;
+  color: var(--paper-dim);
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--rule-strong);
+}
+
+.verdict-item-figure {
+  color: var(--paper);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+/* Partage de l'effort entre dépense et recette. */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 1.1rem;
+}
+
+.split-seg[data-kind='depense'] { background: var(--bleu); }
+.split-seg[data-kind='recette'] { background: var(--or); }
+
+.split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--paper-dim);
+}
+
+.split-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.35rem;
+}
+
+.split-legend i[data-kind='depense'] { background: var(--bleu); }
+.split-legend i[data-kind='recette'] { background: var(--or); }
+
+/* ---------- Comparaison européenne ---------- */
+
+.peers {
+  margin: 1.4rem 0 0;
+}
+
+.peer-rows {
+  margin: 0.7rem 0 0;
+  display: grid;
+  gap: 2px;
+}
+
+.peer-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.22rem 0;
+}
+
+.peer-label {
+  font-size: 0.8rem;
+  color: var(--paper-dim);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peer-row[data-france] .peer-label {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.peer-you {
+  color: var(--bleu);
+  font-weight: 400;
+}
+
+.peer-plot {
+  position: relative;
+  margin: 0;
+  height: 16px;
+  display: flex;
+  align-items: center;
+}
+
+/* Neutre recessif pour tous ; l'accent désigne le sujet, pas une série. */
+.peer-bar {
+  height: 10px;
+  background: var(--paper-faint);
+  border-radius: 0 4px 4px 0;
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.peer-row[data-france] .peer-bar {
+  background: var(--bleu);
+}
+
+.peer-ghost {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--paper-dim);
+}
+
+.peer-value {
+  position: absolute;
+  font-size: 0.78rem;
+  color: var(--paper-dim);
+  margin-left: 0.55rem;
+  white-space: nowrap;
+  transition: left 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.peer-row[data-france] .peer-value {
+  color: var(--paper);
+}
+
+.peer-row:hover .peer-bar {
+  filter: brightness(1.25);
+}
+
+/* ---------- Points de vigilance ---------- */
+
+.flags {
+  list-style: none;
+  padding: 0;
+  margin: 1.1rem 0 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.flag {
+  padding: 0.8rem 1rem;
+  border-left: 2px solid var(--rule-strong);
+  background: #ece5d605;
+}
+
+.flag[data-tone='alerte'] {
+  border-left-color: var(--rouge);
+}
+
+.flag[data-tone='remarque'] {
+  border-left-color: var(--or);
+}
+
+.flag strong {
+  font-size: 0.92rem;
+}
+
+.flag p {
+  margin: 0.3rem 0 0;
+  font-size: 0.84rem;
+  color: var(--paper-dim);
+}
+
+.verdict-foot {
+  padding: 1.2rem clamp(1.25rem, 4vw, 2.5rem) 1.6rem;
+  border-top: 3px double var(--rule-strong);
+}
+
+@media (max-width: 620px) {
+  .peer-row {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+
+  .peer-label {
+    text-align: left;
+  }
+
+  .verdict-list li {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
   }
 }

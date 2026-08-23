@@ -1,12 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { applyDecisions, gapToTarget, indexSnapshot, type Decision } from '../../lib/engine/index.ts'
+import { applyDecisions, gapToTarget, indexSnapshot, type Decision, type Indexed } from '../../lib/engine/index.ts'
 import type { Board } from '../lib/board'
 import { euros, pct, signed } from '../lib/board'
+import { pathLabels, rollUp } from '../lib/changes'
 import Ledger from './Ledger'
 import Spine from './Spine'
 import Tiles from './Tiles'
+import Verdict from './Verdict'
 
 /** Plafond de déficit fixé par le pacte de stabilité européen, en points de PIB. */
 const MAASTRICHT_TARGET = -3
@@ -14,9 +16,11 @@ const MAASTRICHT_TARGET = -3
 export default function Simulator({ board }: { board: Board }) {
   const [decisions, setDecisions] = useState<Map<string, Decision>>(new Map())
   const [tab, setTab] = useState<'depense' | 'recette'>('depense')
+  const [submitted, setSubmitted] = useState(false)
 
   const index = useMemo(() => indexSnapshot(board), [board])
   const outcome = useMemo(() => applyDecisions(board, [...decisions.values()]), [board, decisions])
+  const rolled = useMemo(() => rollUp(index, outcome.decisions), [index, outcome.decisions])
 
   /**
    * Postes qu'on ne peut plus toucher parce qu'un de leurs ascendants ou
@@ -60,7 +64,7 @@ export default function Simulator({ board }: { board: Board }) {
   return (
     <div className="shell">
       <Masthead year={board.aggregates.year} />
-      <Spine indicators={outcome.after} />
+      <Spine before={outcome.before} after={outcome.after} />
       <Tiles before={outcome.before} after={outcome.after} />
 
       <div
@@ -114,6 +118,7 @@ export default function Simulator({ board }: { board: Board }) {
             decisions={decisions}
             onChange={setDecision}
             blocked={blocked}
+            rolled={rolled}
           />
 
           {tab === 'depense' && (
@@ -128,11 +133,29 @@ export default function Simulator({ board }: { board: Board }) {
 
         <aside style={{ position: 'sticky', top: '1.5rem' }} className="rise">
           <Objective remaining={remaining} progress={progress} />
-          <DecisionList outcome={outcome} onClear={() => setDecisions(new Map())} onRemove={(id) => setDecision(id, null)} />
+          <button
+            type="button"
+            className="btn btn-primary btn-submit"
+            disabled={decisions.size === 0}
+            title={decisions.size === 0 ? 'Prenez au moins une décision' : undefined}
+            onClick={() => setSubmitted(true)}
+          >
+            soumettre ce budget
+          </button>
+          <DecisionList
+            outcome={outcome}
+            index={index}
+            onClear={() => setDecisions(new Map())}
+            onRemove={(id) => setDecision(id, null)}
+          />
         </aside>
       </div>
 
       <Colophon board={board} />
+
+      {submitted && (
+        <Verdict board={board} outcome={outcome} index={index} onClose={() => setSubmitted(false)} />
+      )}
     </div>
   )
 }
@@ -184,64 +207,118 @@ function Objective({ remaining, progress }: { remaining: number; progress: numbe
   )
 }
 
+/**
+ * Récapitulatif des arbitrages.
+ *
+ * Chaque décision est située dans sa lignée, chiffrée avant et après, et pesée
+ * par rapport à l'effort total : une coupe de 18 Md€ ne dit rien tant qu'on
+ * ignore si elle fait le gros du travail ou l'appoint. Les décisions sont
+ * classées par ampleur décroissante, celles qui comptent en tête.
+ */
 function DecisionList({
   outcome,
+  index,
   onRemove,
   onClear,
 }: {
   outcome: ReturnType<typeof applyDecisions>
+  index: Map<string, Indexed>
   onRemove: (id: string) => void
   onClear: () => void
 }) {
+  const sorted = [...outcome.decisions].sort((a, b) => Math.abs(b.balanceEffect) - Math.abs(a.balanceEffect))
+  // Les décisions peuvent se contrarier : on rapporte chacune au total des
+  // efforts en valeur absolue, faute de quoi les parts dépasseraient 100 %.
+  const totalEffort = sorted.reduce((sum, d) => sum + Math.abs(d.balanceEffect), 0)
+
+  const savings = sorted.filter((d) => d.balanceEffect > 0)
+  const costs = sorted.filter((d) => d.balanceEffect < 0)
+
   return (
     <div className="panel">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <div className="eyebrow">Vos décisions</div>
-        {outcome.decisions.length > 0 && (
-          <button type="button" className="btn" style={{ padding: '0.15rem 0.45rem' }} onClick={onClear}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
+        <div className="eyebrow">
+          Vos décisions{sorted.length > 0 && ` · ${sorted.length}`}
+        </div>
+        {sorted.length > 0 && (
+          <button type="button" className="btn btn-tight" onClick={onClear}>
             tout effacer
           </button>
         )}
       </div>
 
-      {outcome.decisions.length === 0 ? (
+      {sorted.length === 0 ? (
         <p className="tile-sub" style={{ marginTop: '0.7rem' }}>
           Aucune décision prise. Dépliez le grand livre et ajustez un poste pour commencer.
         </p>
       ) : (
         <>
-          <ul style={{ listStyle: 'none', padding: 0, margin: '0.8rem 0 0' }}>
-            {outcome.decisions.map((d) => (
-              <li key={d.targetId} style={{ borderTop: '1px solid var(--rule)', padding: '0.6rem 0' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.6rem' }}>
-                  <span style={{ fontSize: '0.85rem', minWidth: 0 }}>{d.label}</span>
-                  <button
-                    type="button"
-                    onClick={() => onRemove(d.targetId)}
-                    aria-label={`Retirer la décision sur ${d.label}`}
-                    style={{ background: 'none', border: 0, color: 'var(--paper-faint)', cursor: 'pointer', font: 'inherit' }}
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div className="num tile-sub" style={{ color: d.balanceEffect >= 0 ? 'var(--bleu)' : 'var(--rouge)' }}>
-                  {d.percent !== undefined && `${d.percent > 0 ? '+' : ''}${pct(d.percent, 0)} · `}
-                  solde {signed(d.balanceEffect)}
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <div style={{ borderTop: '1px solid var(--rule-strong)', marginTop: '0.5rem', paddingTop: '0.7rem' }}>
-            <div className="eyebrow">Effet net sur le solde</div>
-            <strong
-              data-testid="net-effect"
-              className="num"
-              style={{ fontSize: '1.4rem', color: outcome.netEffect >= 0 ? 'var(--bleu)' : 'var(--rouge)' }}
-            >
-              {signed(outcome.netEffect)}
-            </strong>
+          <div className="ledger-summary">
+            <div>
+              <div className="eyebrow">Effet net</div>
+              <strong
+                data-testid="net-effect"
+                className="num"
+                style={{ fontSize: '1.6rem', color: outcome.netEffect >= 0 ? 'var(--bleu)' : 'var(--rouge)' }}
+              >
+                {signed(outcome.netEffect)}
+              </strong>
+            </div>
+            {savings.length > 0 && costs.length > 0 && (
+              <div className="tile-sub num">
+                <span style={{ color: 'var(--bleu)' }}>{signed(savings.reduce((s, d) => s + d.balanceEffect, 0))}</span>{' '}
+                trouvés
+                <br />
+                <span style={{ color: 'var(--rouge)' }}>{signed(costs.reduce((s, d) => s + d.balanceEffect, 0))}</span>{' '}
+                dépensés
+              </div>
+            )}
           </div>
+
+          <ul className="decision-list">
+            {sorted.map((d) => {
+              const path = pathLabels(index, d.targetId)
+              const share = totalEffort === 0 ? 0 : Math.abs(d.balanceEffect) / totalEffort
+              const gain = d.balanceEffect >= 0
+
+              return (
+                <li key={d.targetId} className="decision">
+                  <div className="decision-head">
+                    <span className="decision-name">{d.label}</span>
+                    <span className="tag" data-tone={d.balanceEffect >= 0 ? 'ameliore' : 'degrade'}>
+                      {d.percent !== undefined
+                        ? `${d.percent > 0 ? '+' : '−'}${pct(Math.abs(d.percent), 0)}`
+                        : signed(d.delta)}
+                    </span>
+                    <button
+                      type="button"
+                      className="decision-remove"
+                      onClick={() => onRemove(d.targetId)}
+                      aria-label={`Retirer la décision sur ${d.label}`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {path.length > 0 && <div className="decision-path">{path.join(' › ')}</div>}
+
+                  <div className="decision-figures num">
+                    <span>
+                      {euros(d.baseline)} <span className="row-arrow">→</span> {euros(d.baseline + d.delta)}
+                    </span>
+                    <span style={{ color: gain ? 'var(--bleu)' : 'var(--rouge)' }}>solde {signed(d.balanceEffect)}</span>
+                  </div>
+
+                  {/* Part de cette décision dans l'effort total. */}
+                  <div className="decision-share" title={`${Math.round(share * 100)} % de l’effort`}>
+                    <span
+                      style={{ width: `${share * 100}%`, background: gain ? 'var(--bleu)' : 'var(--rouge)' }}
+                    />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
         </>
       )}
 

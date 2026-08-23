@@ -143,3 +143,75 @@ export async function fetchSubsectorTotals(year: number): Promise<Record<Subsect
   }
   return out
 }
+
+/**
+ * Population au 1er janvier.
+ *
+ * Sert à traduire les milliards en euros par habitant. Un arbitrage de 18 Md€
+ * ne parle à personne ; 262 € par habitant, si.
+ */
+export async function fetchPopulation(year: number): Promise<{ count: number; source: SourceRef }> {
+  const url = `${API}/demo_pjan?format=JSON&lang=fr&geo=FR&time=${year}&sex=T&age=TOTAL`
+  const js = await fetchJson<JsonStat>(url, `eurostat-demo_pjan-${year}`)
+  const row = decode(js)[0]
+  if (!row) throw new Error(`Eurostat : population introuvable pour ${year}`)
+  return { count: row.value, source: ref('Population au 1er janvier', url, year, 'demo_pjan') }
+}
+
+/** Un pays de comparaison, avec ses grands ratios de finances publiques. */
+export type Peer = {
+  code: string
+  label: string
+  /** Dépense publique en pourcentage du PIB. */
+  expenditureRatio: number
+  /** Recette publique en pourcentage du PIB. */
+  revenueRatio: number
+  /** Dette brute consolidée en pourcentage du PIB. */
+  debtRatio: number
+}
+
+/**
+ * Voisins européens retenus : la moyenne de l'Union, les trois autres grandes
+ * économies de la zone euro, et deux modèles souvent invoqués dans le débat
+ * français — l'un réputé frugal, l'autre réputé social-démocrate.
+ */
+const PEER_CODES = ['EU27_2020', 'DE', 'IT', 'ES', 'NL', 'SE'] as const
+
+export async function fetchPeers(year: number): Promise<{ peers: Peer[]; sources: SourceRef[] }> {
+  const geos = ['FR', ...PEER_CODES].map((g) => `&geo=${g}`).join('')
+  const mainUrl = `${API}/gov_10a_main?format=JSON&lang=fr&time=${year}&unit=PC_GDP&sector=S13&na_item=TE&na_item=TR${geos}`
+  const debtUrl = `${API}/gov_10dd_edpt1?format=JSON&lang=fr&time=${year}&unit=PC_GDP&sector=S13&na_item=GD${geos}`
+
+  const [main, debt] = await Promise.all([
+    fetchJson<JsonStat>(mainUrl, `eurostat-peers-main-${year}`),
+    fetchJson<JsonStat>(debtUrl, `eurostat-peers-debt-${year}`),
+  ])
+
+  const labels = main.dimension['geo']!.category.label
+  const byGeo = new Map<string, Partial<Peer>>()
+  const put = (geo: string, patch: Partial<Peer>): void => {
+    byGeo.set(geo, { ...byGeo.get(geo), ...patch })
+  }
+
+  for (const { keys, value } of decode(main)) {
+    const geo = keys['geo']!
+    put(geo, keys['na_item'] === 'TE' ? { expenditureRatio: value } : { revenueRatio: value })
+  }
+  for (const { keys, value } of decode(debt)) put(keys['geo']!, { debtRatio: value })
+
+  const peers = ['FR', ...PEER_CODES]
+    .map((code) => {
+      const found = byGeo.get(code)
+      if (!found?.expenditureRatio || !found.revenueRatio || !found.debtRatio) return null
+      return { code, label: labels[code] ?? code, ...found } as Peer
+    })
+    .filter((p): p is Peer => p !== null)
+
+  return {
+    peers,
+    sources: [
+      ref('Comptes des administrations publiques', mainUrl, year, 'gov_10a_main'),
+      ref('Dette publique notifiée', debtUrl, year, 'gov_10dd_edpt1'),
+    ],
+  }
+}

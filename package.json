@@ -8,10 +8,11 @@
     "fetch": "tsx scripts/fetch-all.ts",
     "build:data": "tsx scripts/build-data.ts",
     "data": "npm run fetch && npm run build:data",
-    "test": "tsx --test lib/**/*.test.ts",
+    "test": "tsx --test lib/**/*.test.ts src/**/*.test.ts",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
