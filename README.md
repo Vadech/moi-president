@@ -56,6 +56,39 @@ Deux garde-fous protègent l'arithmétique :
 - **Les décisions imbriquées sont refusées.** Décider sur une mission et sur
   l'un de ses programmes compterait deux fois la même économie.
 
+## L'atelier fiscal
+
+Le grand livre déplace des enveloppes ; l'atelier fiscal change la règle. Sept
+curseurs couvrent 1 243 Md€ de prélèvements, soit 83 % des recettes publiques.
+
+| Prélèvement | Assiette | Taux effectif | Un point vaut |
+|---|---|---|---|
+| Taxe sur la valeur ajoutée | consommation des ménages | 13,5 % | 15,3 Md€ |
+| Accises et impôts sur les produits | consommation des ménages | 7,7 % | 15,3 Md€ |
+| Impôts sur le revenu des ménages (IR + CSG) | rémunération des salariés | 18,3 % | 15,1 Md€ |
+| Impôts sur les bénéfices des sociétés | excédent d'exploitation | 8,1 % | 10,4 Md€ |
+| Cotisations employeurs | salaires bruts | 26,4 % | 11,1 Md€ |
+| Cotisations salariés | salaires bruts | 12,4 % | 11,1 Md€ |
+| Impôts sur la production | valeur ajoutée | 4,9 % | 26,2 Md€ |
+
+### Pourquoi le taux effectif, et non les taux légaux
+
+Un curseur sur « le taux normal de TVA à 20 % » supposerait de connaître la part
+de la recette perçue à ce taux plutôt qu'à 10 %, 5,5 % ou 2,1 %. **Cette
+répartition n'est publiée dans aucune des sources ouvertes que le projet
+ingère** — le tome 2 des Voies et moyens, qui la permettrait, est exporté avec
+ses colonnes de montants vides. Annoncer « un point de taux normal rapporte
+tant » reviendrait donc à fabriquer le chiffre.
+
+Le **taux effectif** — la recette divisée par l'assiette — se déduit lui de deux
+montants publiés. Sa variation se traduit exactement en euros : un point de plus
+rapporte un centième de l'assiette, sans hypothèse. Les taux légaux sont
+affichés à côté, pour situer, mais n'entrent dans aucun calcul.
+
+Un impôt figure parfois des deux côtés du jeu : la TVA est un levier d'ensemble
+et une ligne de recette de l'État. Les actionner tous les deux compterait deux
+fois la même recette, aussi le second est-il refusé.
+
 ## La contradiction
 
 Une fois le budget soumis, un modèle de langage (**DeepSeek `deepseek-v4-pro`**)

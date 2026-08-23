@@ -30,6 +30,193 @@
       }
     ]
   },
+  "taxSystem": [
+    {
+      "id": "tva",
+      "label": "Taxe sur la valeur ajoutée",
+      "description": "Prélevée sur la consommation, à des taux légaux différents selon les biens et services.",
+      "incidence": "menages",
+      "statutory": "20 % · 10 % · 5,5 % · 2,1 %",
+      "revenue": 206332000000,
+      "base": 1527122900000,
+      "baseLabel": "Consommation finale des ménages",
+      "effectiveRate": 13.511158794095746,
+      "sources": [
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        },
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — PIB et principaux agrégats (nama_10_gdp)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=2024&unit=CP_MEUR",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "accises",
+      "label": "Accises et autres impôts sur les produits",
+      "description": "Carburants, tabac, alcool, électricité — la fiscalité assise sur des consommations particulières.",
+      "incidence": "menages",
+      "revenue": 117626000000,
+      "base": 1527122900000,
+      "baseLabel": "Consommation finale des ménages",
+      "effectiveRate": 7.702458001251896,
+      "sources": [
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        },
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — PIB et principaux agrégats (nama_10_gdp)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=2024&unit=CP_MEUR",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "impot-revenu-menages",
+      "label": "Impôts sur le revenu des ménages",
+      "description": "Impôt sur le revenu et contribution sociale généralisée réunis : la comptabilité nationale les classe ensemble.",
+      "incidence": "menages",
+      "statutory": "barème 0 · 11 · 30 · 41 · 45 % ; CSG 9,2 %",
+      "revenue": 275122000000,
+      "base": 1505527900000,
+      "baseLabel": "Rémunération des salariés",
+      "effectiveRate": 18.274121655267898,
+      "sources": [
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        },
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — PIB et principaux agrégats (nama_10_gdp)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=2024&unit=CP_MEUR",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "impot-societes",
+      "label": "Impôts sur les bénéfices des sociétés",
+      "description": "Prélevés sur le résultat des entreprises.",
+      "incidence": "entreprises",
+      "statutory": "25 % ; 15 % pour les petites entreprises",
+      "revenue": 83904000000,
+      "base": 1036605900000,
+      "baseLabel": "Excédent d’exploitation et revenu mixte",
+      "effectiveRate": 8.094107895777942,
+      "sources": [
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        },
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — PIB et principaux agrégats (nama_10_gdp)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=2024&unit=CP_MEUR",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "cotisations-employeurs",
+      "label": "Cotisations sociales employeurs",
+      "description": "La part patronale du financement de la protection sociale.",
+      "incidence": "entreprises",
+      "revenue": 293148000000,
+      "base": 1111649600000,
+      "baseLabel": "Salaires et traitements bruts",
+      "effectiveRate": 26.370539781600243,
+      "sources": [
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        },
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — PIB et principaux agrégats (nama_10_gdp)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=2024&unit=CP_MEUR",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "cotisations-salaries",
+      "label": "Cotisations sociales salariés",
+      "description": "La part salariale, prélevée sur la fiche de paie.",
+      "incidence": "menages",
+      "revenue": 137917000000,
+      "base": 1111649600000,
+      "baseLabel": "Salaires et traitements bruts",
+      "effectiveRate": 12.406517305453086,
+      "sources": [
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        },
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — PIB et principaux agrégats (nama_10_gdp)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=2024&unit=CP_MEUR",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        }
+      ]
+    },
+    {
+      "id": "impots-production",
+      "label": "Impôts sur la production",
+      "description": "Prélevés sur l’activité indépendamment du bénéfice : contribution foncière, taxe sur les salaires, versement mobilité.",
+      "incidence": "entreprises",
+      "revenue": 129022000000,
+      "base": 2624893400000,
+      "baseLabel": "Valeur ajoutée brute",
+      "effectiveRate": 4.915323418467203,
+      "sources": [
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        },
+        {
+          "producer": "eurostat",
+          "dataset": "Eurostat — PIB et principaux agrégats (nama_10_gdp)",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=2024&unit=CP_MEUR",
+          "retrieved": "2026-08-23",
+          "year": 2024
+        }
+      ]
+    }
+  ],
   "context": {
     "population": 68669303,
     "peers": [
@@ -19735,6 +19922,120 @@
           }
         }
       ]
+    },
+    {
+      "id": "fisc",
+      "label": "Système fiscal",
+      "subsector": "S1311",
+      "kind": "systeme-fiscal",
+      "amount": 1243071000000,
+      "source": {
+        "producer": "eurostat",
+        "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+        "retrieved": "2026-08-23",
+        "year": 2024
+      },
+      "children": [
+        {
+          "id": "fisc.tva",
+          "label": "Taxe sur la valeur ajoutée",
+          "subsector": "S1311",
+          "kind": "levier-fiscal",
+          "amount": 206332000000,
+          "source": {
+            "producer": "eurostat",
+            "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+            "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+            "retrieved": "2026-08-23",
+            "year": 2024
+          }
+        },
+        {
+          "id": "fisc.accises",
+          "label": "Accises et autres impôts sur les produits",
+          "subsector": "S1311",
+          "kind": "levier-fiscal",
+          "amount": 117626000000,
+          "source": {
+            "producer": "eurostat",
+            "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+            "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+            "retrieved": "2026-08-23",
+            "year": 2024
+          }
+        },
+        {
+          "id": "fisc.impot-revenu-menages",
+          "label": "Impôts sur le revenu des ménages",
+          "subsector": "S1311",
+          "kind": "levier-fiscal",
+          "amount": 275122000000,
+          "source": {
+            "producer": "eurostat",
+            "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+            "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+            "retrieved": "2026-08-23",
+            "year": 2024
+          }
+        },
+        {
+          "id": "fisc.impot-societes",
+          "label": "Impôts sur les bénéfices des sociétés",
+          "subsector": "S1311",
+          "kind": "levier-fiscal",
+          "amount": 83904000000,
+          "source": {
+            "producer": "eurostat",
+            "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+            "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+            "retrieved": "2026-08-23",
+            "year": 2024
+          }
+        },
+        {
+          "id": "fisc.cotisations-employeurs",
+          "label": "Cotisations sociales employeurs",
+          "subsector": "S1311",
+          "kind": "levier-fiscal",
+          "amount": 293148000000,
+          "source": {
+            "producer": "eurostat",
+            "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+            "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+            "retrieved": "2026-08-23",
+            "year": 2024
+          }
+        },
+        {
+          "id": "fisc.cotisations-salaries",
+          "label": "Cotisations sociales salariés",
+          "subsector": "S1311",
+          "kind": "levier-fiscal",
+          "amount": 137917000000,
+          "source": {
+            "producer": "eurostat",
+            "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+            "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+            "retrieved": "2026-08-23",
+            "year": 2024
+          }
+        },
+        {
+          "id": "fisc.impots-production",
+          "label": "Impôts sur la production",
+          "subsector": "S1311",
+          "kind": "levier-fiscal",
+          "amount": 129022000000,
+          "source": {
+            "producer": "eurostat",
+            "dataset": "Eurostat — Recettes fiscales et cotisations sociales (gov_10a_taxag)",
+            "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=2024&unit=MIO_EUR&sector=S13",
+            "retrieved": "2026-08-23",
+            "year": 2024
+          }
+        }
+      ]
     }
   ],
   "spendingConsolidation": {
@@ -19914,5 +20215,5 @@
       }
     }
   ],
-  "builtAt": "2026-08-23T20:58:01.710Z"
+  "builtAt": "2026-08-23T21:25:58.323Z"
 }

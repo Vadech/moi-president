@@ -554,7 +554,6 @@ body {
 
 .spine-ghost-label {
   position: absolute;
-  bottom: 0.3rem;
   white-space: nowrap;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.58rem;
@@ -1071,4 +1070,135 @@ body {
  */
 .verdict .lede {
   max-width: none;
+}
+
+/* ---------- L'atelier fiscal ---------- */
+
+.tax-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.tax-total strong {
+  display: inline-block;
+  font-size: 1.7rem;
+  margin-top: 0.25rem;
+}
+
+.tax-total-change {
+  margin-left: 0.7rem;
+  font-size: 0.95rem;
+}
+
+.tax-total .tile-sub {
+  max-width: 34ch;
+  margin: 0;
+}
+
+.tax-levers {
+  display: grid;
+  gap: 1px;
+  background: var(--rule);
+  margin-top: 1px;
+}
+
+.tax-lever {
+  padding: 1.2rem 0 1.4rem;
+  background: var(--ink-900);
+}
+
+/* Un liseré rappelle sur qui pèse le prélèvement, même sans lire l'étiquette. */
+.tax-lever[data-incidence='menages'] { box-shadow: inset 2px 0 0 #ece5d626; }
+.tax-lever[data-incidence='entreprises'] { box-shadow: inset 2px 0 0 #3f6bdc4d; }
+.tax-lever-touched { background: #b08c1c0a; }
+.tax-lever { padding-left: 1rem; }
+
+.tax-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.tax-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.tax-desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--paper-faint);
+  max-width: 62ch;
+}
+
+.tag[data-incidence] { flex: none; color: var(--paper-faint); }
+.tag[data-incidence='entreprises'] { color: var(--bleu); }
+
+.tax-rate-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-top: 0.9rem;
+}
+
+.tax-rate {
+  font-size: 1.85rem;
+  line-height: 1;
+}
+
+.tax-rate[data-tone='ameliore'] { color: var(--bleu); }
+.tax-rate[data-tone='degrade'] { color: var(--rouge); }
+
+.tax-rate-from {
+  font-size: 0.78rem;
+  color: var(--paper-faint);
+}
+
+/* Quatre repères qui rendent le curseur intelligible plutôt qu'arbitraire. */
+.tax-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.7rem 1.4rem;
+  margin: 0.5rem 0 0;
+}
+
+.tax-facts dt {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper-faint);
+}
+
+.tax-facts dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.92rem;
+}
+
+.tax-facts dd[data-tone='ameliore'] { color: var(--bleu); }
+.tax-facts dd[data-tone='degrade'] { color: var(--rouge); }
+
+.tax-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.72rem;
+  color: var(--paper-faint);
+}
+
+.tax-blocked {
+  margin: 0.7rem 0 0;
+  font-size: 0.78rem;
+  color: var(--or);
 }

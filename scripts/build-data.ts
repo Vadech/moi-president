@@ -1,7 +1,7 @@
-import { fetchAggregates, fetchCofog, fetchPeers, fetchPopulation, fetchSubsectorTotals } from './sources/eurostat.ts'
+import { fetchAggregates, fetchCofog, fetchPeers, fetchPopulation, fetchSubsectorTotals, fetchTaxSystem } from './sources/eurostat.ts'
 import { fetchEtatRevenue, fetchEtatSpending } from './sources/etat-lolf.ts'
 import { md, writeGenerated } from './lib/http.ts'
-import type { BudgetNode, Consolidation, FiscalSnapshot, SubsectorCode } from '../lib/types.ts'
+import type { BudgetNode, Consolidation, FiscalSnapshot, RevenueNode, SubsectorCode } from '../lib/types.ts'
 
 /**
  * Année des comptes nationaux servant de tableau de bord.
@@ -18,7 +18,7 @@ const ETAT_REVENUE_DS = 'plf25-recettes-du-budget-general'
 async function main(): Promise<void> {
   process.stdout.write(`Construction de l'instantané (comptes ${ACCOUNTS_YEAR}, budget ${BUDGET_YEAR})\n`)
 
-  const [aggregates, cofog, subsectorTotals, etatSpending, etatRevenue, population, peers] = await Promise.all([
+  const [aggregates, cofog, subsectorTotals, etatSpending, etatRevenue, population, peers, taxSystem] = await Promise.all([
     fetchAggregates(ACCOUNTS_YEAR),
     fetchCofog(ACCOUNTS_YEAR),
     fetchSubsectorTotals(ACCOUNTS_YEAR),
@@ -26,6 +26,7 @@ async function main(): Promise<void> {
     fetchEtatRevenue(ETAT_REVENUE_DS, `PLF ${BUDGET_YEAR} — Recettes du budget général`, BUDGET_YEAR),
     fetchPopulation(ACCOUNTS_YEAR),
     fetchPeers(ACCOUNTS_YEAR),
+    fetchTaxSystem(ACCOUNTS_YEAR),
   ])
 
   /**
@@ -88,15 +89,42 @@ async function main(): Promise<void> {
     adjustment: aggregates.expenditure - sumOfSubsectors,
   }
 
+  /*
+   * Les leviers fiscaux rejoignent l'arbre des recettes sous une racine propre.
+   * Un point de taux effectif équivaut exactement à un pourcentage de la
+   * recette — puisque recette = assiette × taux — si bien que le moteur les
+   * traite comme n'importe quel autre poste, sans code particulier.
+   */
+  const revenue: RevenueNode[] = [
+    ...etatRevenue,
+    {
+      id: 'fisc',
+      label: 'Système fiscal',
+      subsector: 'S1311',
+      kind: 'systeme-fiscal',
+      amount: taxSystem.reduce((sum, lever) => sum + lever.revenue, 0),
+      source: taxSystem[0]!.sources[0]!,
+      children: taxSystem.map((lever) => ({
+        id: `fisc.${lever.id}`,
+        label: lever.label,
+        subsector: 'S1311' as const,
+        kind: 'levier-fiscal',
+        amount: lever.revenue,
+        source: lever.sources[0]!,
+      })),
+    },
+  ]
+
   const snapshot: FiscalSnapshot = {
     aggregates,
+    taxSystem,
     context: {
       population: population.count,
       peers: peers.peers,
       sources: [population.source, ...peers.sources],
     },
     spending,
-    revenue: etatRevenue,
+    revenue,
     spendingConsolidation,
     cofog,
     builtAt: new Date().toISOString(),
@@ -145,11 +173,18 @@ function compact(snapshot: FiscalSnapshot): unknown {
   // Les sources des agrégats ne sont portées par aucun nœud : sans cet appel
   // explicite, elles manqueraient au colophon alors qu'elles fondent le
   // tableau de bord tout entier.
-  for (const source of [...snapshot.aggregates.sources, ...snapshot.context.sources]) intern(source)
+  for (const source of [
+    ...snapshot.aggregates.sources,
+    ...snapshot.context.sources,
+    ...snapshot.taxSystem.flatMap((lever) => lever.sources),
+  ]) {
+    intern(source)
+  }
 
   return {
     aggregates: snapshot.aggregates,
     context: snapshot.context,
+    taxSystem: snapshot.taxSystem,
     spending: strip(snapshot.spending),
     revenue: strip(snapshot.revenue),
     spendingConsolidation: snapshot.spendingConsolidation,

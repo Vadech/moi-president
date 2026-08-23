@@ -21,7 +21,11 @@ export default function Spine({ before, after }: { before: Indicators; after: In
   const at = (value: number) => `${(value / scale) * 100}%`
 
   const surplus = revenue > expenditure
-  const moved = Math.abs(after.balance - before.balance) > 5e8
+  // Chaque repère ne s'affiche que si SA grandeur a bougé : afficher les deux
+  // systématiquement les faisait se chevaucher dès qu'un seul côté avait été
+  // touché, et leurs libellés devenaient illisibles.
+  const revenueMoved = Math.abs(after.revenue - before.revenue) > 5e8
+  const expenditureMoved = Math.abs(after.expenditure - before.expenditure) > 5e8
 
   return (
     <section className="spine rise" style={{ animationDelay: '260ms' }} aria-label="Équilibre entre recettes et dépenses">
@@ -37,11 +41,17 @@ export default function Spine({ before, after }: { before: Indicators; after: In
         />
 
         {/* Repères de la situation héritée, visibles dès qu'on s'en écarte. */}
-        {moved && (
-          <>
-            <Ghost position={at(before.revenue)} label="recettes initiales" tone="var(--bleu)" />
-            <Ghost position={at(before.expenditure)} label="dépenses initiales" tone="var(--rouge)" align="right" />
-          </>
+        {revenueMoved && (
+          <Ghost position={at(before.revenue)} label="recettes initiales" tone="var(--bleu)" edge="top" />
+        )}
+        {expenditureMoved && (
+          <Ghost
+            position={at(before.expenditure)}
+            label="dépenses initiales"
+            tone="var(--rouge)"
+            align="right"
+            edge="bottom"
+          />
         )}
       </div>
 
@@ -69,21 +79,31 @@ export default function Spine({ before, after }: { before: Indicators; after: In
   )
 }
 
-/** Trait fantôme marquant une position d'origine sur la barre. */
+/**
+ * Trait fantôme marquant une position d'origine sur la barre.
+ *
+ * Les deux repères peuvent se retrouver côte à côte ; leurs libellés sont donc
+ * ancrés à des bords opposés de la barre, l'un en haut, l'autre en bas.
+ */
 function Ghost({
   position,
   label,
   tone,
   align = 'left',
+  edge,
 }: {
   position: string
   label: string
   tone: string
   align?: 'left' | 'right'
+  edge: 'top' | 'bottom'
 }) {
   return (
     <div className="spine-ghost" style={{ left: position, borderColor: tone }} aria-hidden="true">
-      <span className="spine-ghost-label" style={{ [align === 'right' ? 'right' : 'left']: '0.35rem' }}>
+      <span
+        className="spine-ghost-label"
+        style={{ [align === 'right' ? 'right' : 'left']: '0.35rem', [edge]: '0.3rem' }}
+      >
         {label}
       </span>
     </div>

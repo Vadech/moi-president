@@ -65,3 +65,46 @@ test('une décision se retire et remet les compteurs à zéro', async ({ page })
   await expect(page.getByTestId('net-effect')).toHaveCount(0)
   await expect(page.getByTestId('remaining')).toHaveText('81,1 Md€')
 })
+
+/** Déplace le curseur d'un levier fiscal de `points` points de taux effectif. */
+async function moveRate(page: import('@playwright/test').Page, lever: string, points: number) {
+  await page.locator('.tax-lever').filter({ hasText: lever }).first().locator('.slider')
+    .evaluate((el, points) => {
+      const input = el as HTMLInputElement
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+      setter.call(input, String(Number(input.value) + points))
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }, points)
+}
+
+test('l’atelier fiscal chiffre un point de taux au centième de l’assiette', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'impôts', exact: true }).click()
+  await expect(page.locator('.tax-lever')).toHaveCount(7)
+
+  // La TVA pèse sur 1 527 Md€ de consommation : un point vaut 15,3 Md€.
+  const tva = page.locator('.tax-lever').filter({ hasText: 'Taxe sur la valeur ajoutée' }).first()
+  await expect(tva.locator('.tax-facts dd').nth(1)).toHaveText('15,3 Md€')
+
+  await moveRate(page, 'Taxe sur la valeur ajoutée', 1)
+  await expect(page.getByTestId('net-effect')).toHaveText('+ 15,3 Md€')
+  await expect(tva.locator('.tax-rate')).toHaveText('14,51 %')
+})
+
+test('la décision fiscale se relit en points de taux, pas en pourcentage', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'impôts', exact: true }).click()
+  await moveRate(page, 'Impôts sur les bénéfices', 2)
+  await expect(page.locator('.decision').first()).toContainText('+2,00 pt')
+})
+
+test('un même impôt ne s’ajuste pas sous deux angles à la fois', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'impôts', exact: true }).click()
+  await moveRate(page, 'Taxe sur la valeur ajoutée', 1)
+
+  await page.getByRole('button', { name: 'recettes' }).click()
+  await page.getByRole('button', { name: /Déplier Recettes fiscales/ }).click()
+  const line = page.locator('.row').filter({ hasText: 'Taxe sur la valeur ajoutée' }).first()
+  await expect(line.locator('button.btn')).toBeDisabled()
+})

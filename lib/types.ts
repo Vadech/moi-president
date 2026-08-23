@@ -62,6 +62,33 @@ export type BudgetNode = {
   children?: BudgetNode[]
 }
 
+/**
+ * Levier fiscal : un prélèvement rapporté à l'assiette économique sur laquelle
+ * il pèse.
+ *
+ * Les curseurs du jeu portent sur le TAUX EFFECTIF — la recette divisée par
+ * l'assiette — et non sur les taux légaux. La répartition d'un impôt entre ses
+ * différents taux légaux (20 %, 10 %, 5,5 %… pour la TVA) n'est pas publiée
+ * dans les données ouvertes ingérées ici ; la reconstituer reviendrait à
+ * fabriquer un chiffre. Le taux effectif, lui, se déduit de deux montants
+ * publiés, et sa variation se traduit exactement en euros.
+ */
+export type TaxLever = {
+  id: string
+  label: string
+  description: string
+  /** Qui acquitte le prélèvement, pour rendre visible sur qui pèsent les choix. */
+  incidence: 'menages' | 'entreprises'
+  /** Taux légaux, cités pour situer le taux effectif — ils n'entrent dans aucun calcul. */
+  statutory?: string
+  revenue: number
+  base: number
+  baseLabel: string
+  /** Recette rapportée à l'assiette, en pourcentage. */
+  effectiveRate: number
+  sources: SourceRef[]
+}
+
 /** Recette publique : prélèvement obligatoire ou autre ressource. */
 export type RevenueNode = {
   id: string
@@ -129,6 +156,7 @@ export type PeerRatios = {
 export type FiscalSnapshot = {
   aggregates: Aggregates
   context: Context
+  taxSystem: TaxLever[]
   spending: BudgetNode[]
   revenue: RevenueNode[]
   spendingConsolidation: Consolidation

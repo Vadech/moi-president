@@ -1,4 +1,4 @@
-import type { Context, SourceRef } from '../../lib/types.ts'
+import type { Context, SourceRef, TaxLever } from '../../lib/types.ts'
 import type { NodeLike, SimulationInput } from '../../lib/engine/index.ts'
 
 /**
@@ -18,9 +18,16 @@ export type BoardNode = {
   children?: BoardNode[]
 }
 
-export type Board = SimulationInput & {
+/**
+ * Le plateau est déclaré en propre, sans intersection avec `SimulationInput` :
+ * croiser `NodeLike[]` et `BoardNode[]` rendrait `.filter()` ambigu et lui
+ * ferait perdre le type des nœuds. La compatibilité avec le moteur est vérifiée
+ * plus bas, à la compilation.
+ */
+export type Board = {
   aggregates: SimulationInput['aggregates'] & { year: number }
   context: Context
+  taxSystem: TaxLever[]
   spending: BoardNode[]
   revenue: BoardNode[]
   spendingConsolidation: { sumOfSubsectors: number; consolidatedTotal: number; adjustment: number }
@@ -28,8 +35,8 @@ export type Board = SimulationInput & {
   builtAt: string
 }
 
-/** Garantit à la compilation qu'un `BoardNode` reste utilisable par le moteur. */
-const _structural: NodeLike = null as unknown as BoardNode
+/** Garantit à la compilation que le plateau reste utilisable par le moteur. */
+const _structural: SimulationInput = null as unknown as Board
 void _structural
 
 /**

@@ -89,6 +89,27 @@ export type Outcome = {
  */
 const LOCKED = new Set(['S1311.mission.RD', 'S1311.mission.ZC'])
 
+/**
+ * Postes qui désignent le même impôt de deux points de vue.
+ *
+ * Un levier fiscal porte sur l'ensemble des administrations publiques ; la
+ * ligne de recette correspondante ne retrace que la part revenant à l'État. Les
+ * actionner tous les deux compterait deux fois la même recette. Le second est
+ * donc refusé, comme l'est une coupe imbriquée dans une autre.
+ */
+const SAME_TAX: Array<readonly string[]> = [
+  ['fisc.tva', 'S1311.recettes.recettes-fiscales.1601'],
+  ['fisc.impot-revenu-menages', 'S1311.recettes.recettes-fiscales.1101'],
+  ['fisc.impot-societes', 'S1311.recettes.recettes-fiscales.1301'],
+  ['fisc.accises', 'S1311.recettes.recettes-fiscales.1501'],
+]
+
+/** Identifiants désignant le même impôt que celui passé en argument. */
+export function sameTaxAs(id: string): string[] {
+  const group = SAME_TAX.find((pair) => pair.includes(id))
+  return group ? group.filter((other) => other !== id) : []
+}
+
 export type Indexed = {
   node: NodeLike
   kind: 'depense' | 'recette'
@@ -202,6 +223,14 @@ export function applyDecisions(snapshot: SimulationInput, decisions: Decision[])
       [...seen].some((id) => ancestors(index, id).includes(decision.targetId))
     if (conflict) {
       warnings.push(`« ${entry.node.label} » recoupe une décision déjà prise sur un poste parent ou enfant ; elle est ignorée.`)
+      continue
+    }
+
+    const duplicate = sameTaxAs(decision.targetId).find((id) => seen.has(id))
+    if (duplicate) {
+      warnings.push(
+        `« ${entry.node.label} » désigne le même impôt qu’une décision déjà prise (${index.get(duplicate)?.node.label}) ; elle est ignorée pour ne pas compter deux fois la même recette.`,
+      )
       continue
     }
     seen.add(decision.targetId)

@@ -1,12 +1,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { applyDecisions, gapToTarget, indexSnapshot, type Decision, type Indexed } from '../../lib/engine/index.ts'
+import { applyDecisions, gapToTarget, indexSnapshot, sameTaxAs, type Decision, type Indexed } from '../../lib/engine/index.ts'
 import type { Board } from '../lib/board'
 import { euros, pct, signed } from '../lib/board'
 import { pathLabels, rollUp } from '../lib/changes'
 import Ledger from './Ledger'
 import Spine from './Spine'
+import TaxWorkshop from './TaxWorkshop'
 import Tiles from './Tiles'
 import Verdict from './Verdict'
 
@@ -15,7 +16,7 @@ const MAASTRICHT_TARGET = -3
 
 export default function Simulator({ board }: { board: Board }) {
   const [decisions, setDecisions] = useState<Map<string, Decision>>(new Map())
-  const [tab, setTab] = useState<'depense' | 'recette'>('depense')
+  const [tab, setTab] = useState<'depense' | 'recette' | 'impot'>('depense')
   const [submitted, setSubmitted] = useState(false)
 
   const index = useMemo(() => indexSnapshot(board), [board])
@@ -44,6 +45,9 @@ export default function Simulator({ board }: { board: Board }) {
         }
       }
       descend(id)
+      // Un impôt vu sous deux angles — levier d'ensemble et ligne de recette de
+      // l'État — reste le même impôt : le second angle se ferme.
+      for (const twin of sameTaxAs(id)) out.add(twin)
     }
     return out
   }, [decisions, index])
@@ -88,7 +92,7 @@ export default function Simulator({ board }: { board: Board }) {
             }}
           >
             <h2 className="display" style={{ fontSize: '1.8rem', margin: 0, flex: '1 1 12rem' }}>
-              Le grand livre
+              {tab === 'impot' ? 'L’atelier fiscal' : 'Le grand livre'}
             </h2>
             <button
               type="button"
@@ -96,6 +100,13 @@ export default function Simulator({ board }: { board: Board }) {
               onClick={() => setTab('depense')}
             >
               dépenses
+            </button>
+            <button
+              type="button"
+              className={tab === 'impot' ? 'btn btn-primary' : 'btn'}
+              onClick={() => setTab('impot')}
+            >
+              impôts
             </button>
             <button
               type="button"
@@ -107,19 +118,26 @@ export default function Simulator({ board }: { board: Board }) {
           </header>
 
           <p className="lede" style={{ marginBottom: '1.2rem' }}>
-            {tab === 'depense'
-              ? 'Les trois sous-secteurs des administrations publiques. Dépliez jusqu’à l’action budgétaire, puis ajustez.'
-              : 'Les recettes du budget général de l’État, ligne à ligne. Les prélèvements au profit des collectivités et de l’Union européenne viennent en déduction, d’où leur signe négatif.'}
+            {tab === 'depense' &&
+              'Les trois sous-secteurs des administrations publiques. Dépliez jusqu’à l’action budgétaire, puis ajustez.'}
+            {tab === 'impot' &&
+              'Ici vous ne déplacez plus des enveloppes : vous changez la règle. Chaque curseur porte sur le taux effectif d’un prélèvement — sa recette rapportée à l’assiette qu’il frappe.'}
+            {tab === 'recette' &&
+              'Les recettes du budget général de l’État, ligne à ligne. Les prélèvements au profit des collectivités et de l’Union européenne viennent en déduction, d’où leur signe négatif.'}
           </p>
 
-          <Ledger
-            nodes={tab === 'depense' ? board.spending : board.revenue}
-            kind={tab}
-            decisions={decisions}
-            onChange={setDecision}
-            blocked={blocked}
-            rolled={rolled}
-          />
+          {tab === 'impot' ? (
+            <TaxWorkshop levers={board.taxSystem} decisions={decisions} onChange={setDecision} blocked={blocked} />
+          ) : (
+            <Ledger
+              nodes={tab === 'depense' ? board.spending : board.revenue.filter((n) => n.id !== 'fisc')}
+              kind={tab}
+              decisions={decisions}
+              onChange={setDecision}
+              blocked={blocked}
+              rolled={rolled}
+            />
+          )}
 
           {tab === 'depense' && (
             <p className="tile-sub" style={{ marginTop: '1rem' }}>
@@ -145,6 +163,7 @@ export default function Simulator({ board }: { board: Board }) {
           <DecisionList
             outcome={outcome}
             index={index}
+            levers={board.taxSystem}
             onClear={() => setDecisions(new Map())}
             onRemove={(id) => setDecision(id, null)}
           />
@@ -218,11 +237,13 @@ function Objective({ remaining, progress }: { remaining: number; progress: numbe
 function DecisionList({
   outcome,
   index,
+  levers,
   onRemove,
   onClear,
 }: {
   outcome: ReturnType<typeof applyDecisions>
   index: Map<string, Indexed>
+  levers: Board['taxSystem']
   onRemove: (id: string) => void
   onClear: () => void
 }) {
@@ -286,9 +307,7 @@ function DecisionList({
                   <div className="decision-head">
                     <span className="decision-name">{d.label}</span>
                     <span className="tag" data-tone={d.balanceEffect >= 0 ? 'ameliore' : 'degrade'}>
-                      {d.percent !== undefined
-                        ? `${d.percent > 0 ? '+' : '−'}${pct(Math.abs(d.percent), 0)}`
-                        : signed(d.delta)}
+                      {magnitude(d, levers)}
                     </span>
                     <button
                       type="button"
@@ -329,6 +348,28 @@ function DecisionList({
       ))}
     </div>
   )
+}
+
+/**
+ * Ampleur d'une décision, dite dans l'unité où le joueur l'a prise.
+ *
+ * Un levier fiscal se manipule en points de taux effectif ; le moteur, lui, le
+ * stocke en pourcentage de recette. Réafficher ce pourcentage ici donnerait deux
+ * langages pour une même décision — « +2 points » dans l'atelier, « +25 % » dans
+ * le récapitulatif — et le joueur douterait de ce qu'il a fait.
+ */
+function magnitude(decision: ReturnType<typeof applyDecisions>['decisions'][number], levers: Board['taxSystem']): string {
+  const lever = decision.targetId.startsWith('fisc.')
+    ? levers.find((l) => `fisc.${l.id}` === decision.targetId)
+    : undefined
+
+  if (lever && decision.percent !== undefined) {
+    const points = (decision.percent * lever.effectiveRate) / 100
+    const value = Math.abs(points).toFixed(2).replace('.', ',')
+    return `${points > 0 ? '+' : '−'}${value} pt`
+  }
+  if (decision.percent !== undefined) return `${decision.percent > 0 ? '+' : '−'}${pct(Math.abs(decision.percent), 0)}`
+  return signed(decision.delta)
 }
 
 function Colophon({ board }: { board: Board }) {

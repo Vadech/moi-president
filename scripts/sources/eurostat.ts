@@ -215,3 +215,163 @@ export async function fetchPeers(year: number): Promise<{ peers: Peer[]; sources
     ],
   }
 }
+
+/**
+ * Description d'un levier fiscal : le prélèvement, et l'assiette sur laquelle
+ * il pèse.
+ *
+ * Le jeu ne peut pas faire porter les curseurs sur les taux légaux (20 %, 10 %,
+ * 5,5 %… pour la TVA) : la répartition de la recette entre ces taux n'est pas
+ * publiée dans les données ouvertes que nous ingérons, et l'inventer
+ * contredirait la règle du projet. Les curseurs portent donc sur le TAUX
+ * EFFECTIF — la recette rapportée à son assiette économique — dont la variation
+ * se traduit exactement en euros, sans hypothèse.
+ */
+type LeverSpec = {
+  id: string
+  label: string
+  /** Ce que le levier recouvre, en langue claire. */
+  description: string
+  /** Code Eurostat de la recette (table gov_10a_taxag). */
+  yieldCode: string
+  /** Recettes à retrancher, quand le code retenu en englobe d'autres. */
+  minusCodes?: string[]
+  /** Code Eurostat de l'assiette (table nama_10_gdp). */
+  baseCode: string
+  baseLabel: string
+  /** Qui l'acquitte, pour que le joueur voie sur qui pèsent ses choix. */
+  incidence: 'menages' | 'entreprises'
+  /** Taux légaux, cités pour situer le taux effectif sans servir au calcul. */
+  statutory?: string
+}
+
+/**
+ * Les sept leviers couvrent l'essentiel des prélèvements obligatoires français.
+ * Chacun rapporte une recette publiée à une assiette publiée : aucun des deux
+ * termes n'est estimé.
+ */
+const LEVERS: LeverSpec[] = [
+  {
+    id: 'tva',
+    label: 'Taxe sur la valeur ajoutée',
+    description: 'Prélevée sur la consommation, à des taux légaux différents selon les biens et services.',
+    yieldCode: 'D211',
+    baseCode: 'P31_S14',
+    baseLabel: 'Consommation finale des ménages',
+    incidence: 'menages',
+    statutory: '20 % · 10 % · 5,5 % · 2,1 %',
+  },
+  {
+    id: 'accises',
+    label: 'Accises et autres impôts sur les produits',
+    description: 'Carburants, tabac, alcool, électricité — la fiscalité assise sur des consommations particulières.',
+    yieldCode: 'D214',
+    baseCode: 'P31_S14',
+    baseLabel: 'Consommation finale des ménages',
+    incidence: 'menages',
+  },
+  {
+    id: 'impot-revenu-menages',
+    label: 'Impôts sur le revenu des ménages',
+    description:
+      'Impôt sur le revenu et contribution sociale généralisée réunis : la comptabilité nationale les classe ensemble.',
+    yieldCode: 'D51A',
+    baseCode: 'D1',
+    baseLabel: 'Rémunération des salariés',
+    incidence: 'menages',
+    statutory: 'barème 0 · 11 · 30 · 41 · 45 % ; CSG 9,2 %',
+  },
+  {
+    id: 'impot-societes',
+    label: 'Impôts sur les bénéfices des sociétés',
+    description: 'Prélevés sur le résultat des entreprises.',
+    yieldCode: 'D51',
+    minusCodes: ['D51A'],
+    baseCode: 'B2A3G',
+    baseLabel: 'Excédent d’exploitation et revenu mixte',
+    incidence: 'entreprises',
+    statutory: '25 % ; 15 % pour les petites entreprises',
+  },
+  {
+    id: 'cotisations-employeurs',
+    label: 'Cotisations sociales employeurs',
+    description: 'La part patronale du financement de la protection sociale.',
+    yieldCode: 'D611',
+    baseCode: 'D11',
+    baseLabel: 'Salaires et traitements bruts',
+    incidence: 'entreprises',
+  },
+  {
+    id: 'cotisations-salaries',
+    label: 'Cotisations sociales salariés',
+    description: 'La part salariale, prélevée sur la fiche de paie.',
+    yieldCode: 'D613',
+    baseCode: 'D11',
+    baseLabel: 'Salaires et traitements bruts',
+    incidence: 'menages',
+  },
+  {
+    id: 'impots-production',
+    label: 'Impôts sur la production',
+    description:
+      'Prélevés sur l’activité indépendamment du bénéfice : contribution foncière, taxe sur les salaires, versement mobilité.',
+    yieldCode: 'D29',
+    baseCode: 'B1G',
+    baseLabel: 'Valeur ajoutée brute',
+    incidence: 'entreprises',
+  },
+]
+
+export type TaxLever = {
+  id: string
+  label: string
+  description: string
+  incidence: 'menages' | 'entreprises'
+  statutory?: string
+  /** Recette annuelle du prélèvement, en euros. */
+  revenue: number
+  /** Assiette économique sur laquelle il pèse, en euros. */
+  base: number
+  baseLabel: string
+  /** Taux effectif, en pourcentage : recette rapportée à l'assiette. */
+  effectiveRate: number
+  sources: SourceRef[]
+}
+
+export async function fetchTaxSystem(year: number): Promise<TaxLever[]> {
+  const taxUrl = `${API}/gov_10a_taxag?format=JSON&lang=fr&geo=FR&time=${year}&unit=MIO_EUR&sector=S13`
+  const baseUrl = `${API}/nama_10_gdp?format=JSON&lang=fr&geo=FR&time=${year}&unit=CP_MEUR`
+
+  const [taxes, bases] = await Promise.all([
+    fetchJson<JsonStat>(taxUrl, `eurostat-gov_10a_taxag-${year}`),
+    fetchJson<JsonStat>(baseUrl, `eurostat-nama_10_gdp-bases-${year}`),
+  ])
+
+  const taxByCode = new Map(decode(taxes).map((r) => [r.keys['na_item']!, r.value * MIO]))
+  const baseByCode = new Map(decode(bases).map((r) => [r.keys['na_item']!, r.value * MIO]))
+
+  const taxSource = ref('Recettes fiscales et cotisations sociales', taxUrl, year, 'gov_10a_taxag')
+  const baseSource = ref('PIB et principaux agrégats', baseUrl, year, 'nama_10_gdp')
+
+  return LEVERS.map((spec) => {
+    const gross = taxByCode.get(spec.yieldCode)
+    const base = baseByCode.get(spec.baseCode)
+    if (gross === undefined) throw new Error(`Eurostat : recette ${spec.yieldCode} absente pour ${year}`)
+    if (base === undefined) throw new Error(`Eurostat : assiette ${spec.baseCode} absente pour ${year}`)
+
+    const revenue = (spec.minusCodes ?? []).reduce((total, code) => total - (taxByCode.get(code) ?? 0), gross)
+
+    return {
+      id: spec.id,
+      label: spec.label,
+      description: spec.description,
+      incidence: spec.incidence,
+      statutory: spec.statutory,
+      revenue,
+      base,
+      baseLabel: spec.baseLabel,
+      effectiveRate: (revenue / base) * 100,
+      sources: [taxSource, baseSource],
+    }
+  })
+}
