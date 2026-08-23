@@ -56,14 +56,45 @@ Deux garde-fous protègent l'arithmétique :
 - **Les décisions imbriquées sont refusées.** Décider sur une mission et sur
   l'un de ses programmes compterait deux fois la même économie.
 
+## La contradiction
+
+Une fois le budget soumis, un modèle de langage (**DeepSeek `deepseek-v4-pro`**)
+en fait la critique : il oppose à chaque arbitrage l'objection la plus solide
+qu'il trouve, donne la meilleure défense possible du choix, puis met en cause le
+résultat d'ensemble.
+
+C'est la seule partie du jeu qui ne soit pas de l'arithmétique, et elle est
+présentée comme telle à l'écran. Le modèle ne reçoit que le dossier chiffré
+construit à partir des données du jeu, et la consigne lui interdit d'avancer un
+montant qui n'y figure pas.
+
+### Clé d'API — à lire avant toute mise en ligne
+
+Le jeu est un export statique : **il n'existe aucun endroit où dissimuler une
+clé**. Deux modes sont possibles.
+
+| Mode | Mise en place | Qui voit la clé |
+|---|---|---|
+| Clé du joueur | rien à faire | elle reste dans son navigateur (`localStorage`) |
+| Clé inscrite au build | `NEXT_PUBLIC_DEEPSEEK_KEY` dans `.env.local` | **tout visiteur du site** |
+
+`NEXT_PUBLIC_DEEPSEEK_KEY` est inscrite **en clair dans le bundle JavaScript**
+servi au navigateur. C'est acceptable pour un usage local ; ça ne l'est pas pour
+un déploiement public. Pour mettre le jeu en ligne avec une clé partagée, il
+faut un service intermédiaire qui porte la clé et expose un point d'accès
+appelé par la page — l'export statique ne suffit plus.
+
+`.env.local` est exclu du suivi de version.
+
 ## Mise en route
 
 ```bash
 npm install
-npm run data     # télécharge et normalise les données publiques
-npm run test     # tests du moteur
-npm run dev      # http://localhost:3000
-npm run build    # export statique dans out/
+npm run data      # télécharge et normalise les données publiques
+npm run test      # tests du moteur et de l'analyse
+npm run dev       # http://localhost:3000
+npm run build     # export statique dans out/
+npm run test:e2e  # tests de bout en bout (requiert l'export servi sur :4321)
 ```
 
 L'application est un export statique : pas de serveur, pas de base de données.
@@ -76,6 +107,8 @@ scripts/sources/    un module par producteur de données
 scripts/build-data  assemble l'instantané et vérifie sa cohérence
 lib/types.ts        modèle de données — tout montant porte sa source
 lib/engine/         moteur de simulation, pur et testé isolément
+src/lib/analysis    conséquences chiffrées d'un budget soumis
+src/lib/critic      dossier transmis au modèle et lecture de sa réponse
 src/                interface Next.js
 tests/              tests de bout en bout sur l'export statique
 ```

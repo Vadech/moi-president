@@ -5,6 +5,7 @@ import type { Indexed, Outcome } from '../../lib/engine/index.ts'
 import { analyse, DEFICIT_CEILING } from '../lib/analysis'
 import type { Board } from '../lib/board'
 import { euros, pct, signed } from '../lib/board'
+import CritiqueSection from './Critique'
 import PeerChart from './PeerChart'
 
 /**
@@ -154,6 +155,8 @@ export default function Verdict({
               franceBaseline={before.revenueRatio}
             />
           </Section>
+
+          <CritiqueSection board={board} outcome={outcome} analysis={analysis} index={index} />
 
           <Section title="Points de vigilance">
             <ul className="flags">

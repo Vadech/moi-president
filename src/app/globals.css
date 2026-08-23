@@ -950,3 +950,125 @@ body {
     gap: 0.15rem;
   }
 }
+
+/* ---------- La contradiction ---------- */
+
+.field {
+  width: 100%;
+  font: inherit;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.85rem;
+  padding: 0.55rem 0.7rem;
+  color: var(--paper);
+  background: var(--ink-900);
+  border: 1px solid var(--rule-strong);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--bleu);
+}
+
+/*
+ * Le raisonnement du modèle défile pendant l'attente. Il est volontairement
+ * discret : c'est un signe de vie, pas un contenu à lire.
+ */
+.thinking {
+  max-height: 8.5rem;
+  overflow-y: auto;
+  margin-top: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--ink-900);
+  border-left: 2px solid var(--rule-strong);
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: var(--paper-faint);
+  white-space: pre-wrap;
+}
+
+.critique-verdict {
+  margin: 0;
+  padding: 1.1rem 0 1.1rem 1.2rem;
+  border-left: 2px solid var(--paper-dim);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.12rem;
+  line-height: 1.5;
+}
+
+.critique-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.4rem 0 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.critique-item {
+  padding: 0.95rem 1.1rem;
+  background: #ece5d605;
+  border-left: 2px solid var(--rule-strong);
+}
+
+.critique-item[data-severite='forte'] { border-left-color: var(--rouge); }
+.critique-item[data-severite='moyenne'] { border-left-color: var(--or); }
+.critique-item[data-severite='faible'] { border-left-color: var(--paper-faint); }
+
+.critique-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+}
+
+.critique-rank {
+  color: var(--paper-faint);
+  font-size: 0.78rem;
+}
+
+.critique-head strong {
+  flex: 1;
+  font-size: 0.95rem;
+}
+
+.tag[data-severite='forte'] { color: var(--rouge); }
+.tag[data-severite='moyenne'] { color: var(--or); }
+.tag[data-severite='faible'] { color: var(--paper-faint); }
+
+.critique-body {
+  margin: 0.5rem 0 0;
+  font-size: 0.87rem;
+  color: var(--paper-dim);
+  line-height: 1.6;
+}
+
+/* La meilleure défense du choix, pour que la critique reste honnête. */
+.critique-counter {
+  margin: 0.75rem 0 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.82rem;
+  color: var(--paper-faint);
+  line-height: 1.6;
+}
+
+.critique-counter .eyebrow {
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.critique-question {
+  margin: 1.6rem 0 0;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--rule-strong);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.02rem;
+  font-style: italic;
+}
+
+/*
+ * Dans le verdict, la colonne est déjà étroite : brider le chapeau à la mesure
+ * de lecture par défaut le réduirait à un filet de texte à côté de paragraphes
+ * pleine largeur.
+ */
+.verdict .lede {
+  max-width: none;
+}
